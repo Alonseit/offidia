@@ -62,15 +62,22 @@ function popRepress(rect) {
 }
 
 function placePopup(el, rect) {
-  el.style.left = '-9999px'; el.style.top = '0px'
-  document.body.append(el)
+  el.style.left = '-9999px'; el.style.top = '0px'; el.style.bottom = ''; el.style.maxHeight = ''
+  mountFloat(el)
+  const v = viewBox()
+  const maxH = Math.max(80, v.height - 16)
+  if (el.offsetHeight > maxH) el.style.maxHeight = maxH + 'px'
   const w = el.offsetWidth, ht = el.offsetHeight
   const x = popX(rect, w) // 화면 방향의 시작 쪽 가장자리에 맞춘다(text-dir.js)
   let y = rect.bottom + 6
-  if (y + ht > innerHeight - 8) y = Math.max(8, rect.top - ht - 6)
+  if (y + ht > v.bottom - 8) y = Math.max(v.top + 8, rect.top - ht - 6)
+  if (y + ht > v.bottom - 8) y = Math.max(v.top + 8, v.bottom - 8 - Math.min(ht, maxH))
+  if (y < v.top + 8) y = v.top + 8
   el.style.left = x + 'px'; el.style.top = y + 'px'
   moOrigin(el, rect) // 연 자리에서 펼쳐지게
   popOpened(el, rect)
+  if (menu && menu.el === el) menu.rect = snapRect(rect)
+  clampFloat(el)
 }
 /** 여는 단추를 다시 눌러 닫은 것이면 null(메뉴를 열지 않는다). head: 목록 위에 붙어 있는 칸(검색) — 다시 채워도 남는다 */
 function openMenu(rect, items, { onClose, keyboard = false, cls = '', minWidth = 0, head = null } = {}) {
@@ -80,6 +87,7 @@ function openMenu(rect, items, { onClose, keyboard = false, cls = '', minWidth =
   if (head) { menu.el.classList.add('has-head'); menu.el.append(head) }
   if (minWidth) menu.el.style.minWidth = Math.round(minWidth) + 'px'
   fillMenu(items)
+  menu.rect = snapRect(rect)
   placePopup(menu.el, rect)
   return menu
 }

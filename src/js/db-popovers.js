@@ -8,7 +8,7 @@ function openPop(anchor, build, { focus = null, onClose = null, cls = '' } = {})
   if (popRepress(anchor.getBoundingClientRect())) { closePop(); closeMenu(); return null }
   closePop(); closeMenu()
   const el = h('div', { class: 'dbpop ' + cls })
-  pop = { el, build, focus, onClose, cls }
+  pop = { el, build, focus, onClose, cls, anchor }
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closePop() } })
   const content = build()
   if (!content) { pop = null; return null }
@@ -20,22 +20,26 @@ function openPop(anchor, build, { focus = null, onClose = null, cls = '' } = {})
 /** 기준 칸 아래에 둔다. 아래 공간이 모자라면 높이를 줄여 안에서 스크롤(기준 칸을 가리지 않게). 위가 훨씬 넓으면 위로. */
 function placePop(el, rect) {
   el.style.left = '-9999px'; el.style.top = '0px'; el.style.maxHeight = ''
-  document.body.append(el)
+  mountFloat(el)
+  const v = viewBox()
+  const maxH = Math.max(80, v.height - 16)
+  if (el.offsetHeight > maxH) el.style.maxHeight = maxH + 'px'
   const w = el.offsetWidth, ht = el.offsetHeight
   const x = popX(rect, w) // 화면 방향의 시작 쪽 가장자리에 맞춘다(text-dir.js)
-  const below = innerHeight - rect.bottom - 14, above = rect.top - 14
+  const below = v.bottom - rect.bottom - 14, above = rect.top - v.top - 14
   let y
   if (ht <= below || below >= Math.min(ht, 280) || below >= above) {
     y = rect.bottom + 6
-    if (ht > below) el.style.maxHeight = Math.max(140, below) + 'px'
+    if (ht > below) el.style.maxHeight = Math.max(140, Math.min(below, maxH)) + 'px'
   } else {
-    const hh = Math.min(ht, above)
+    const hh = Math.min(ht, above, maxH)
     if (hh < ht) el.style.maxHeight = hh + 'px'
     y = rect.top - 6 - hh
   }
-  el.style.left = x + 'px'; el.style.top = Math.max(8, y) + 'px'
+  el.style.left = x + 'px'; el.style.top = Math.max(v.top + 8, y) + 'px'
   moOrigin(el, rect) // 연 자리에서 펼쳐지게
   popOpened(el, rect)
+  clampFloat(el)
 }
 function rebuildPop() {
   if (!pop) return
@@ -49,7 +53,9 @@ function rebuildPop() {
     for (const [key, top] of inner) { const el = now.get(key); if (el) el.scrollTop = top }
   }
   const r = pop.el.getBoundingClientRect()
-  if (r.bottom > innerHeight - 8) pop.el.style.top = Math.max(8, innerHeight - 8 - r.height) + 'px'
+  const v = viewBox()
+  if (r.bottom > v.bottom - 8) pop.el.style.top = Math.max(v.top + 8, v.bottom - 8 - r.height) + 'px'
+  clampFloat(pop.el)
   focusPop()
 }
 /** 팝오버 안에서 따로 스크롤하는 칸(속성 메뉴의 패널·유형 목록): class와 그 class 안의 차례로 짝지어 다시 그린 뒤에도 자리를 지킨다.

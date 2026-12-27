@@ -38,8 +38,9 @@ function openBlockCmd() {
   ]
   const rect = row.getBoundingClientRect()
   const input = h('input', { class: 'menu-filter', placeholder: tt('블록 명령 걸러 찾기…'), spellcheck: 'false', 'aria-label': tt('블록 명령') })
+  const v = viewBox()
   input.style.left = popX(rect, 248) + 'px'
-  input.style.top = Math.max(8, Math.min(rect.bottom + 4, innerHeight - 48)) + 'px'
+  input.style.top = Math.max(v.top + 8, Math.min(rect.bottom + 4, v.bottom - 48)) + 'px'
   document.body.append(input)
   const ctx = { input }
   const m = openMenu(input.getBoundingClientRect(), all, { keyboard: true, onClose: () => {

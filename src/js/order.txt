@@ -61,6 +61,7 @@ edit-autoreplace-emoji.js
 edit-keys.js
 edit-paste.js
 import-html-blocks.js
+ui-viewport.js
 ui-menu.js
 ui-select.js
 ui-datetime.js

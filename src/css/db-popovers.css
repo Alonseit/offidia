@@ -1,5 +1,5 @@
 /* 팝오버 */
-.dbpop{position:fixed;z-index:55;background:var(--bg);box-shadow:var(--shadow);border-radius:8px;min-width:240px;max-width:340px;max-height:70vh;overflow:auto;padding:8px;font-size:14px}
+.dbpop{position:fixed;z-index:55;background:var(--bg);box-shadow:var(--shadow);border-radius:8px;min-width:240px;max-width:340px;max-height:min(70vh,calc(var(--vvh,100vh) - 16px));overflow:auto;padding:8px;font-size:14px}
 .dbpop.wide{min-width:300px;max-width:470px}
 .dbpop.view-settings{width:min(316px,calc(100vw - 16px));min-width:0;max-width:none}
 .vsettings-head{display:flex;align-items:center;gap:6px;min-height:29px;padding:0 4px 5px;font-size:12px;color:var(--muted);font-weight:600}
