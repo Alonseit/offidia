@@ -1,37 +1,38 @@
-// ---- AI 프로바이더: OpenAI · OpenRouter · Anthropic(Claude) API 키, 로컬 모델(Ollama · LM Studio) -------------------
+// ---- AI 프로바이더: OpenAI · OpenRouter · Anthropic(Claude) API 키, 로컬 모델(Ollama · LM Studio), OpenCode 서버 -------------------
 // AI 기능이 부를 프로바이더, API 키, 기본 모델을 정한다(설정 창 › AI).
 // 키는 비밀이라 문서(이 HTML 파일의 #offidia-doc)에는 넣지 않고 이 브라우저의 localStorage에만 둔다.
 // 그래서 파일을 저장 · 내보내기 · 사본 다운로드 · 공유해도 키는 따라가지 않는다(테마 설정과 같은 자리).
-// 저장 모양: { active: 'openai'|'openrouter'|'anthropic'|'local', openai: { key, model }, openrouter: { key, model }, anthropic: { key, model }, local: { base, key, model } } (빈 값은 빼고 적는다)
+// 저장 모양: { active: 'openai'|'openrouter'|'anthropic'|'local', openai: { key, model }, openrouter: { key, model }, anthropic: { key, model }, local: { base, key, model }, opencode: { base, key, model } } (빈 값은 빼고 적는다)
 // Anthropic은 자체 Messages API(…/messages, 키는 x-api-key 머리글)를 쓰고, 나머지는 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다. 로컬 모델은 이 컴퓨터에서 도는 서버
 // (Ollama · LM Studio · llama.cpp · vLLM …)라 주소를 사용자가 정하고 키는 있을 때만 보낸다. 글이 이 컴퓨터 밖으로 나가지 않는다.
+// OpenCode는 `opencode serve`의 주소와 암호(key)를 넣는다. API가 달라 ai-opencode.js가 부르고, 설정 칸은 로컬 모델과 같은 길을 쓴다(local: true).
 // 다른 기능은 aiProvider()로 지금 쓸 설정을, aiHeaders()로 요청 머리글을 얻는다.
 const AI_KEY = 'offidia:ai-providers'
 const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
   anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://platform.claude.com/settings/keys', keyHint: 'sk-ant-…' },
-  local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '' },
+  local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '', path: '/v1', presets: [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }] },
+  opencode: { name: 'OpenCode', base: '', local: true, keyHint: 'OPENCODE_PASSWORD', path: '', presets: [{ name: 'opencode serve', base: 'http://localhost:4096' }] },
 }
 const AI_IDS = Object.keys(AI_PROVIDERS)
 const AI_ANTHROPIC_VERSION = '2026-10-21' // anthropic-version 머리글
 const AI_TIMEOUT = 15000
 const AI_LOCAL_TIMEOUT = 180000 // 로컬 서버는 첫 요청 때 모델을 메모리에 올리느라 오래 걸린다
-// 로컬 서버 주소 바로 넣기(둘 다 기본 포트)
-const AI_LOCAL_PRESETS = [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }]
+// path: 주소에 경로가 없을 때 붙일 것, presets: 주소 바로 넣기(기본 포트)
 const aiIsLocal = (id) => !!(AI_PROVIDERS[id] && AI_PROVIDERS[id].local)
 /** 쓸 수 있게 채웠나: 클라우드는 키, 로컬은 주소 */
 const aiReady = (id, v) => !!(v && AI_PROVIDERS[id] && (aiIsLocal(id) ? v.base : v.key))
 
-/** 로컬 서버 주소를 고른다: http(s)만, 끝의 / 는 빼고, 경로가 없으면 /v1 을 붙인다(Ollama · LM Studio 모두 /v1). 못 쓰면 '' */
-function aiLocalBase(v) {
+/** 로컬 서버 주소를 고른다: http(s)만, 끝의 / 는 빼고, 경로가 없으면 그 프로바이더의 것(로컬 모델은 /v1)을 붙인다. 못 쓰면 '' */
+function aiLocalBase(v, id = 'local') {
   let s = str(v).trim()
   if (!s) return ''
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'http://' + s
   let u
   try { u = new URL(s) } catch { return '' }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return ''
-  return u.origin + (u.pathname.replace(/\/+$/, '') || '/v1')
+  return u.origin + (u.pathname.replace(/\/+$/, '') || AI_PROVIDERS[id].path)
 }
 /** https 페이지는 http 주소를 막는다(localhost는 예외) → 까닭 | '' */
 function aiLocalBlocked(base) {
@@ -46,7 +47,7 @@ function aiSettings() {
   const raw = lsGet(AI_KEY, null), s = { active: '' }
   for (const id of AI_IDS) {
     const v = isObj(raw) && isObj(raw[id]) ? raw[id] : {}
-    s[id] = { key: str(v.key).trim(), model: str(v.model).trim(), ...(aiIsLocal(id) ? { base: aiLocalBase(v.base) } : null) }
+    s[id] = { key: str(v.key).trim(), model: str(v.model).trim(), ...(aiIsLocal(id) ? { base: aiLocalBase(v.base, id) } : null) }
   }
   if (isObj(raw) && AI_IDS.includes(raw.active)) s.active = raw.active
   return s
@@ -54,7 +55,7 @@ function aiSettings() {
 function aiSaveSettings(s) {
   const out = {}
   for (const id of AI_IDS) {
-    const v = s[id] || {}, key = str(v.key).trim(), model = str(v.model).trim(), base = aiIsLocal(id) ? aiLocalBase(v.base) : ''
+    const v = s[id] || {}, key = str(v.key).trim(), model = str(v.model).trim(), base = aiIsLocal(id) ? aiLocalBase(v.base, id) : ''
     if (key || model || base) out[id] = { ...(base ? { base } : null), ...(key ? { key } : null), ...(model ? { model } : null) }
   }
   if (AI_IDS.includes(s.active) && Object.keys(out).length) out.active = s.active
@@ -75,6 +76,7 @@ function aiProvider(id) {
 /** 프로바이더 요청 머리글(키가 없으면 Authorization은 뺀다 — 로컬 서버). Anthropic은 x-api-key와 버전 머리글을 쓰고,
  *  브라우저에서 바로 부르려면 anthropic-dangerous-direct-browser-access를 붙여야 CORS를 열어 준다(키는 사용자 자신의 것) */
 function aiHeaders(p, json = true) {
+  if (p.id === 'opencode') return { ...(p.key ? { Authorization: 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode('opencode:' + p.key))) } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
   if (p.id === 'anthropic') return { ...(p.key ? { 'x-api-key': p.key } : null), 'anthropic-version': AI_ANTHROPIC_VERSION,
     'anthropic-dangerous-direct-browser-access': 'true', ...(json ? { 'Content-Type': 'application/json' } : null) }
   return { ...(p.key ? { Authorization: 'Bearer ' + p.key } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
@@ -127,11 +129,14 @@ function aiErrorText(res) {
 }
 /** 로컬 서버에 닿지 못했을 때. 서버가 꺼졌거나, 이 페이지의 출처를 CORS로 허용하지 않았다(브라우저는 둘을 가려 주지 않는다).
  *  Ollama는 파일로 연 페이지(출처 null)를 OLLAMA_ORIGINS=* 로만 받는다 */
-function aiLocalNetText() {
+function aiLocalNetText(id = 'local') {
+  const head = tt('연결하지 못했습니다. 서버와 CORS 설정을 확인하세요')
+  if (id === 'opencode') return head + ` (opencode serve --cors ${location.protocol === 'file:' ? 'null' : location.origin})`
   const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
-  return tt('연결하지 못했습니다. 서버와 CORS 설정을 확인하세요') + ` (Ollama: OLLAMA_ORIGINS=${origin} · LM Studio: Enable CORS)`
+  return head + ` (Ollama: OLLAMA_ORIGINS=${origin} · LM Studio: Enable CORS)`
 }
-const aiNetText = (e, local = false) => (e && e.name === 'AbortError' ? tt('응답이 없습니다(시간 초과)') : local ? aiLocalNetText()
+/** local: 로컬 서버면 그 프로바이더 id(또는 true) */
+const aiNetText = (e, local = false) => (e && e.name === 'AbortError' ? tt('응답이 없습니다(시간 초과)') : local ? aiLocalNetText(local === true ? 'local' : local)
   : navigator.onLine === false ? tt('오프라인입니다') : tt('연결하지 못했습니다(네트워크 · 방화벽 · 확장 프로그램을 확인하세요)'))
 /** 로컬 모델의 문맥이 모자라다는 안내. msg가 서버의 "문맥을 넘었다" 오류(LM Studio · llama.cpp · vLLM)가 아니면 ''.
  *  ctx를 주면(Ollama가 조용히 잘라 낸 것을 알아냈을 때) 그 길이로 만든다 */
@@ -165,7 +170,7 @@ async function aiVerify(id, key, base = '') {
   key = str(key).trim()
   if (!p) return { ok: false, msg: tt('모르는 프로바이더입니다') }
   if (local) {
-    base = aiLocalBase(base)
+    base = aiLocalBase(base, id)
     if (!base) return { ok: false, msg: tt('서버 주소를 넣으세요') }
     if (aiLocalBlocked(base)) return { ok: false, msg: aiLocalBlocked(base) }
   } else {
@@ -177,7 +182,7 @@ async function aiVerify(id, key, base = '') {
   try {
     if (local) {
       const res = await aiFetchModels(id, key, base)
-      if (!res.ok) return { ok: false, msg: aiErrorText(res) }
+      if (!res.ok) return { ok: false, msg: id === 'opencode' ? aiOcErrorText(res) : aiErrorText(res) }
       return { ok: true, msg: tt('연결됨') + ' · ' + (res.ids.length ? counts(res.ids) : tt('서버에 모델이 없습니다')) }
     }
     if (id === 'openai' || id === 'anthropic') {
@@ -196,7 +201,7 @@ async function aiVerify(id, key, base = '') {
     try { const list = await aiFetchModels(id); if (list.ok) ids = list.ids } catch { /* 목록은 없어도 된다 */ }
     return { ok: true, msg: tt('연결됨') + (d.is_free_tier ? ' · ' + tt('무료 등급') : '') + left + (ids.length ? ' · ' + counts(ids) : '') }
   } catch (e) {
-    return { ok: false, msg: aiNetText(e, local) }
+    return { ok: false, msg: aiNetText(e, local && id) }
   }
 }
 
@@ -206,7 +211,7 @@ async function aiVerify(id, key, base = '') {
 //  1. 써 본 결과: 채팅에서 tools를 받아 주었는지 · 거절했는지, 설정의 "직접 확인"(도구를 붙인 짧은 요청 한 번) — 이 브라우저에 기억한다
 //  2. OpenRouter 모델 목록의 supported_parameters('tools'), 로컬 서버가 알려 주는 능력(Ollama /api/show · LM Studio /api/v0/models)
 //  3. OpenAI 목록에는 능력이 없어 모델 이름으로 짐작한다(확실한 것만. 나머지는 모름 → 직접 확인)
-// 받은 모델 목록(비밀 아님): { openai: { at, ids }, openrouter: { at, ids, notools, noimage }, local: { at, base, ids, tools, notools, nochat, vision, noimage } }
+// 받은 모델 목록(비밀 아님): { openai: { at, ids }, openrouter: { at, ids, notools, noimage }, local: { at, base, ids, tools, notools, nochat, vision, noimage }, opencode: { 로컬과 같음, def: 서버의 기본 모델 } }
 // (로컬은 그 주소의 목록일 때만 쓴다. tools · notools · nochat, vision · noimage에 없는 모델은 모름)
 const AI_MODELS_KEY = 'offidia:ai-models'
 const AI_TOOLS_KEY = 'offidia:ai-tool-support' // { 'openai:gpt-x': 1 도구 씀 | 0 못 씀 | -1 채팅 모델이 아님 } 써 보고 안 것
@@ -224,26 +229,27 @@ const AI_TOOLS_UI = {
 }
 const AI_TOOLS_FROM = { tried: tt('써 보고 확인함'), list: tt('프로바이더의 모델 정보'), name: tt('모델 이름으로 짐작') }
 
-/** 받아 둔 모델 목록 { at, base, ids, tools, notools, nochat, vision, noimage } | null. 로컬은 base를 주면 그 주소의 목록만 */
+/** 받아 둔 모델 목록 { at, base, ids, tools, notools, nochat, vision, noimage, def } | null. 로컬은 base를 주면 그 주소의 목록만 */
 function aiModelCache(id, base = '') {
   const all = lsGet(AI_MODELS_KEY, null), v = isObj(all) && isObj(all[id]) ? all[id] : null
   if (!v || !Array.isArray(v.ids)) return null
   if (base && aiIsLocal(id) && v.base !== base) return null
   const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x) : [])
   return { at: Number(v.at) || 0, base: str(v.base), ids: strs(v.ids), tools: strs(v.tools), notools: strs(v.notools), nochat: strs(v.nochat),
-    vision: strs(v.vision), noimage: strs(v.noimage) }
+    vision: strs(v.vision), noimage: strs(v.noimage), def: str(v.def) }
 }
 /** 모델 목록을 받아 둔다 → { ok, status, data, ids }. OpenAI는 키가 있어야 하고, OpenRouter 목록은 키 없이 받는다.
  *  로컬은 base(서버 주소)로, 키가 있을 때만 보낸다 */
 async function aiFetchModels(id, key, base = '') {
   const p = AI_PROVIDERS[id], local = aiIsLocal(id)
-  if (local) base = aiLocalBase(base)
-  const res = await aiFetchJson((local ? base : p.base) + '/models' + (id === 'anthropic' ? '?limit=1000' : ''), id !== 'openrouter' ? { headers: aiHeaders({ id, key }, false) } : {})
+  if (local) base = aiLocalBase(base, id)
+  const oc = id === 'opencode' ? await aiOcModels({ id, key, base }) : null
+  const res = oc || await aiFetchJson((local ? base : p.base) + '/models' + (id === 'anthropic' ? '?limit=1000' : ''), id !== 'openrouter' ? { headers: aiHeaders({ id, key }, false) } : {})
   if (!res.ok) return { ...res, ids: [] }
   const list = res.data && Array.isArray(res.data.data) ? res.data.data.filter((m) => isObj(m) && typeof m.id === 'string' && m.id) : []
-  const ids = list.map((m) => m.id).sort()
+  const ids = oc ? oc.ids : list.map((m) => m.id).sort()
   // OpenRouter는 모델마다 받는 매개변수를 알려 준다(없으면 모른다고 보고 도구를 쓴다고 두지 않는다)
-  const caps = id === 'openrouter' ? { notools: list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() }
+  const caps = oc ? oc.caps : id === 'openrouter' ? { notools: list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() }
     : local ? await aiLocalCaps(base, key, ids) : {}
   // 받는 입력의 종류(architecture.input_modalities)를 알려 주는 모델 중 이미지를 받지 않는 것(OpenRouter). 로컬은 aiLocalCaps가 서버에 물어 채운다
   if (!local) caps.noimage = list.filter((m) => isObj(m.architecture) && Array.isArray(m.architecture.input_modalities) && !m.architecture.input_modalities.includes('image')).map((m) => m.id).sort()
@@ -280,11 +286,11 @@ async function aiLocalCaps(base, key, ids) {
   }
   return out
 }
-/** 로컬 서버에서 모델을 비워 두었을 때 쓸 것: 받아 둔 목록에서 도구를 쓰는 첫 모델, 없으면 채팅 모델 */
-function aiLocalPick(base) {
-  const c = aiModelCache('local', base)
+/** 로컬 서버에서 모델을 비워 두었을 때 쓸 것: 서버가 알려 준 기본 모델(OpenCode), 없으면 받아 둔 목록에서 도구를 쓰는 첫 모델, 없으면 채팅 모델 */
+function aiLocalPick(base, id = 'local') {
+  const c = aiModelCache(id, base)
   if (!c) return ''
-  return c.tools[0] || c.ids.find((m) => !c.nochat.includes(m) && !/embed/i.test(m)) || ''
+  return c.def || c.tools[0] || c.ids.find((m) => !c.nochat.includes(m) && !/embed/i.test(m)) || ''
 }
 /** OpenAI 모델 이름으로 짐작 → 'yes' | 'no' | 'nochat' | ''(모름). 미세 조정 모델(ft:기반:…)은 기반 이름으로 본다 */
 function aiGuessOpenAi(model) {
@@ -477,13 +483,13 @@ function aiProviderRow(id, cur, onChange) {
     eye.setAttribute('aria-pressed', String(show))
   } }, svgIcon('eye'))
   const keyBox = h('div', { class: 'ai-keybox' }, key, eye)
-  const base = local ? h('input', { type: 'text', class: 'ai-base', value: cur.base || '', placeholder: AI_LOCAL_PRESETS[0].base, autocomplete: 'off', spellcheck: 'false',
+  const base = local ? h('input', { type: 'text', class: 'ai-base', value: cur.base || '', placeholder: p.presets[0].base, autocomplete: 'off', spellcheck: 'false',
     inputmode: 'url', 'aria-label': tt('{name} 서버 주소', { name: p.name }) }) : null
-  const baseNow = () => (local ? aiLocalBase(base.value) : '')
+  const baseNow = () => (local ? aiLocalBase(base.value, id) : '')
   const ready = () => (local ? !!baseNow() : !!key.value.trim())
   const model = h('input', { type: 'text', class: 'ai-model', value: cur.model, list: dl, autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('{name} 기본 모델', { name: p.name }) })
   const models = h('datalist', { id: dl })
-  const defModel = () => (local ? aiLocalPick(baseNow()) : AI_DEFAULT_MODEL[id])
+  const defModel = () => (local ? aiLocalPick(baseNow(), id) : AI_DEFAULT_MODEL[id])
   const changed = () => { if (!dead) onChange(id) }
   // 고르기 목록: 받아 둔 모델마다 도구를 쓰는지 붙인다. 채팅에 못 쓰는 모델(음성 · 임베딩 …)은 뺀다
   const fillModels = () => {
@@ -502,7 +508,7 @@ function aiProviderRow(id, cur, onChange) {
     const s = aiToolSupport(id, modelNow()), u = AI_TOOLS_UI[s.tools]
     cap.hidden = !modelNow()
     cap.dataset.tools = s.tools || 'unknown'
-    cap.replaceChildren(...[svgIcon(u.icon), h('span', { class: 'ai-cap-t' }, u.text), s.from && h('span', { class: 'ai-cap-from' }, AI_TOOLS_FROM[s.from]), probe].filter(Boolean))
+    cap.replaceChildren(...[svgIcon(u.icon), h('span', { class: 'ai-cap-t' }, u.text), s.from && h('span', { class: 'ai-cap-from' }, AI_TOOLS_FROM[s.from]), id !== 'opencode' && probe].filter(Boolean))
     probe.textContent = s.from === 'tried' ? tt('다시 확인') : tt('직접 확인')
     probe.disabled = !ready() || probe.classList.contains('busy')
   }
@@ -562,7 +568,7 @@ function aiProviderRow(id, cur, onChange) {
     say(''); paint(); fillModels(); paintCap(); changed(); (local ? base : key).focus()
   })
   // 구획 머리: 클라우드는 키 발급 링크, 로컬은 서버 주소 바로 넣기
-  const head = local ? h('span', { class: 'ai-presets' }, AI_LOCAL_PRESETS.map((x) => h('button', { type: 'button', class: 'ai-preset', title: x.base,
+  const head = local ? h('span', { class: 'ai-presets' }, p.presets.map((x) => h('button', { type: 'button', class: 'ai-preset', title: x.base,
     onclick: () => { base.value = x.base; onBase(); base.focus() } }, x.name)))
     : h('a', { href: p.keyUrl, target: '_blank', rel: 'noopener noreferrer', class: 'ai-link' }, tt('키 발급') + ' ', svgIcon('arrow-up-right'))
   paint(); fillModels(); paintCap()

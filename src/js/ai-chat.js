@@ -5,7 +5,8 @@
 // · 요청: OpenAI는 Responses API(POST {base}/responses, store: false — 생각 항목은 암호화된 채 받아 같은 질문의 다음 단계에 돌려준다),
 //   OpenRouter와 로컬 모델(Ollama · LM Studio …)은 Chat Completions(POST {base}/chat/completions — OpenRouter는 reasoning_details를 같은 식으로 돌려준다).
 //   Anthropic(Claude)은 Messages API(POST {base}/messages — 생각 블록은 서명된 채 받아 같은 질문의 다음 단계에 그대로 돌려준다).
-//   모두 stream: true(SSE), tools(함수 호출). 로컬은 문맥이 모자라기 쉬워 넘친 것을 알아내 안내한다(aiCtxText · aiLocalCut).
+//   OpenCode는 서버가 에이전트 루프를 돌아 따로 부른다(ai-opencode.js).
+//   나머지는 모두 stream: true(SSE), tools(함수 호출). 로컬은 문맥이 모자라기 쉬워 넘친 것을 알아내 안내한다(aiCtxText · aiLocalCut).
 //   Responses API를 받지 않는 OpenAI 모델은 Chat Completions로, 스트리밍을 막아 둔 모델이면 stream 없이, 도구를 못 쓰는 모델이면 tools 없이 한 번 더.
 // · 기록: 문서(docId)마다 이 브라우저의 localStorage에 둔다. 파일 · 내보내기에는 들어가지 않는다.
 //   모양: [{ id, title, created, updated, perm?, messages: [메시지] }]
@@ -18,7 +19,7 @@ const AI_MAX_CHATS = 30
 const AI_PAGE_CHARS = 40000, AI_CTX_CHARS = 120000 // 페이지 하나 · 맥락 전체의 글자 상한(넘으면 앞부분만)
 const AI_HISTORY = 40 // 함께 보내는 지난 메시지 수(지금 질문의 단계들은 이보다 많아도 모두 보낸다)
 const aiChatsKey = () => 'offidia:ai-chats:' + S.doc.docId
-const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id] || (aiIsLocal(p.id) ? aiLocalPick(p.base) : ''))) || ''
+const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id] || (aiIsLocal(p.id) ? aiLocalPick(p.base, p.id) : ''))) || ''
 
 // ---- 기록 ----
 function aiLoadChats() {
@@ -154,6 +155,7 @@ async function aiChatStream(p, model, messages, opts) {
   return { ...(await aiChatStream1(p, model, aiStripImages(messages), opts)), noImages: true, imagesOk: false }
 }
 async function aiChatStream1(p, model, messages, opts) {
+  if (p.id === 'opencode') return aiOpenCodeStream(p, model, messages, opts)
   if (p.id === 'anthropic') return aiMessagesStream(p, model, messages, opts)
   if (p.id === 'openai' && !AI_CHAT_ONLY.has(model)) {
     try { return await aiResponsesStream(p, model, messages, opts) } catch (e) { if (!e || !e.noResponses) throw e }

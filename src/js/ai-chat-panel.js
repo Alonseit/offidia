@@ -458,6 +458,7 @@ async function aiRun(p, pages) {
     }
   } finally {
     if (AC.busy === busy) AC.busy = null
+    aiOcEnd(ctl ? ctl.signal : undefined) // 도구 결과를 기다리던 OpenCode 세션이 남았으면 닫는다
     for (const m of chat.messages) { delete m.reasoning_details; delete m.resp_items; AI_TOOL_IMGS.delete(m) } // 다음 질문부터는 필요 없고, 크기만 차지한다
     chat.updated = nowIso()
     aiSaveChat(chat)

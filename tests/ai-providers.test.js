@@ -52,11 +52,11 @@ const LS = 'offidia:ai-providers'
   ok(/AI 프로바이더/.test(item) && /키를 넣지 않음/.test(item), 'settings: AI 프로바이더 row shows "no key"', item)
   eq('settings: AI page uses the sparkles icon', await page.evaluate(() => document.querySelector('.st-item[data-page="ai"] svg')?.dataset.icon), 'sparkles')
   ok((await n('.modal')) === 1 && (await n('.modal.ai-modal')) === 0, 'inline: no separate dialog')
-  eq('inline: provider sections (cloud three + local)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'anthropic', 'local'])
+  eq('inline: provider sections (cloud three + local + opencode)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'anthropic', 'local', 'opencode'])
   eq('inline: rows', await page.evaluate(() => [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)),
-    ['ai', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'stt', 'stt-model', 'stt-lang', 'stt-keep', 'stt-left'])
-  eq('inline: default provider choices', await page.evaluate(() => [...document.querySelectorAll('.st-row[data-key="ai"] select.ai-active option')].map((o) => o.value)), ['openai', 'openrouter', 'anthropic', 'local'])
-  eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password'])
+    ['ai', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'ai-opencode-base', 'ai-opencode-key', 'ai-opencode-model', 'stt', 'stt-model', 'stt-lang', 'stt-keep', 'stt-left'])
+  eq('inline: default provider choices', await page.evaluate(() => [...document.querySelectorAll('.st-row[data-key="ai"] select.ai-active option')].map((o) => o.value)), ['openai', 'openrouter', 'anthropic', 'local', 'opencode'])
+  eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password', 'password'])
   ok(await page.evaluate(() => [...document.querySelectorAll('.ai-verify')].every((b) => b.disabled)), 'inline: verify is disabled without a key')
   const links = await page.evaluate(() => [...document.querySelectorAll('.ai-link')].map((a) => [a.href, a.target, a.rel]))
   ok(links.length === 3 && links.every(([href, t, rel]) => /^https:\/\//.test(href) && t === '_blank' && /noopener/.test(rel)), 'inline: key pages open in a new tab with noopener', links)
@@ -124,7 +124,7 @@ const LS = 'offidia:ai-providers'
   await closeSettings()
   await openSettingsAi()
   ok(/OpenRouter 사용 중/.test(await aiRow()), 'reopen: row shows the active provider')
-  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, ''], ['', ''], ['', '']])
+  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, ''], ['', ''], ['', ''], ['', '']])
   eq('reopen: active provider restored', await page.inputValue('.ai-active'), 'openrouter')
   ok(/저장된 키 …abcd/.test(await state('openai')), 'reopen: state shows the saved key tail')
 
@@ -161,14 +161,14 @@ const LS = 'offidia:ai-providers'
 
   // 망가진 저장 값도 견딘다
   await page.evaluate((k) => localStorage.setItem(k, '{"active":"nope","openai":{"key":42},"openrouter":"x"}'), LS)
-  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' }, anthropic: { key: '', model: '' }, local: { key: '', model: '', base: '' } })
+  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' }, anthropic: { key: '', model: '' }, local: { key: '', model: '', base: '' }, opencode: { key: '', model: '', base: '' } })
   await page.evaluate((k) => localStorage.removeItem(k), LS)
 
   // 보기 모드에서도 고친다(이 브라우저 설정)
   await page.evaluate(() => window.offidia.setMode('view'))
   await page.waitForSelector('body:not(.editing)')
   await openSettingsAi()
-  ok((await n('.ai-prov')) === 4 && !(await page.evaluate(() => document.querySelector('.ai-prov .ai-key').disabled)), 'view mode: fields are there and editable')
+  ok((await n('.ai-prov')) === 5 && !(await page.evaluate(() => document.querySelector('.ai-prov .ai-key').disabled)), 'view mode: fields are there and editable')
   await closeSettings()
   ok(!errs.length, 'no console errors (light)', errs.slice(0, 5))
 

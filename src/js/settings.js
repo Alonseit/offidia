@@ -132,13 +132,13 @@ function stAi(st, repaint) {
   ai.bindSelect(active)
   return [
     { name: tt('프로바이더'), rows: [
-      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter ollama lm studio', ctl: active },
+      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter ollama lm studio opencode', ctl: active },
     ] },
     ...ai.rows.map((r) => {
-      const P = AI_PROVIDERS[r.id], x = r.parts, kw = `ai ${r.id}` + (P.local ? ' ollama lm studio' : '')
+      const P = AI_PROVIDERS[r.id], x = r.parts, kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')
       return { name: P.name, cls: 'ai-prov', data: { provider: r.id }, end: [x.head, x.clear], rows: [
-        P.local && { key: 'ai-local-base', name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
-        { key: `ai-${r.id}-key`, name: P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
+        P.local && { key: `ai-${r.id}-base`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
+        { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
         { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
       ].filter(Boolean) }
     }),
