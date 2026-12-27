@@ -260,7 +260,7 @@ function aiTurnEl(items, results, last) {
 const AI_STEP_WORD = { denied: tt('거부함'), skipped: tt('건너뜀'), stopped: tt('중단됨') }
 /** 도구 호출 한 줄: 아이콘 · 무엇을 했는지 · 열기. 허용을 묻는 중이면 승인 카드 */
 function aiStepEl(call, res, busy) {
-  const name = call.function.name, def = aiAgentToolDef(name), label = def ? def.label : name
+  const name = call.function.name, def = aiAgentToolDef(name), label = def ? def.label : name.startsWith(AI_OC_MCP) ? 'OpenCode · ' + name.slice(AI_OC_MCP.length) : name
   // 서버 설정이 지워졌거나 다시 연결하기 전(기록을 다시 그릴 때)에도 MCP 도구 줄은 외부 도구 모양을 지킨다
   const mcp = !def && name.startsWith('mcp__'), write = def ? !!def.write : mcp
   if (res && res.status === 'ask' && res.ask) return aiAskEl(res.ask)
@@ -278,22 +278,23 @@ function aiStepEl(call, res, busy) {
 function aiAskEl(a) {
   const mcp = !!a.mcp // MCP 도구(ai-mcp.js): 문서가 아니라 이 파일 밖의 서버를 바꾼다. 플러그인 도구(plugins-ui.js)도 같은 카드에 plugin 표시
   const plg = mcp && !!a.plugin
+  const skl = mcp && !!a.skill // OpenCode의 스킬(ai-opencode.js): 대화마다 처음 한 번 묻는다. '모두 허용' 단추는 없다
   const box = (cls, label, blocks) => { const md = h('div', { class: 'ai-md' }); aiFillBlocks(md, blocks); return h('div', { class: 'ai-prev ' + cls }, h('div', { class: 'ai-prev-l' }, label), md) }
   const btn = (label, kind, cls, title) => h('button', { type: 'button', class: 'ai-ask-b ' + cls, title, onclick: () => aiAnswer({ kind }) }, label)
   const old = mcp ? null : a.old && a.old.length ? a.old : null, add = a.blocks && a.blocks.length ? a.blocks : null
-  return h('div', { class: 'ai-ask' + (mcp ? ' mcp' : ''), role: 'group', 'aria-label': plg ? tt('플러그인 도구 실행 허용 요청') : mcp ? tt('MCP 도구 실행 허용 요청') : tt('AI 편집 허용 요청'), dataset: { tool: a.name } },
+  return h('div', { class: 'ai-ask' + (mcp ? ' mcp' : ''), role: 'group', 'aria-label': skl ? tt('스킬 불러오기 허용 요청') : plg ? tt('플러그인 도구 실행 허용 요청') : mcp ? tt('MCP 도구 실행 허용 요청') : tt('AI 편집 허용 요청'), dataset: { tool: a.name } },
     h('div', { class: 'ai-ask-h' }, svgIcon(a.icon || 'pencil'), h('b', null, a.title)),
     h('div', { class: 'ai-ask-t' }, a.target),
     a.note ? h('div', { class: 'ai-ask-n' }, a.note) : null,
     a.view ? h('div', { class: 'ai-ask-n warn' }, tt('지금은 보기 모드입니다. 허용하면 편집 모드로 바꿉니다.')) : null,
     old ? box('old', add ? tt('지금', null, 'before') : tt('지울 내용'), old) : null,
     add ? box('new', old ? tt('바뀐 뒤') : mcp ? tt('요청 인자') : tt('넣을 내용'), add) : null,
-    h('div', { class: 'ai-ask-q' }, plg ? tt('AI가 플러그인 도구를 실행하려고 합니다. 허용할까요?') : mcp ? tt('외부 MCP 서버로 이 요청을 보내려고 합니다. 허용할까요?') : tt('AI가 문서를 바꾸려고 합니다. 허용할까요?')),
+    h('div', { class: 'ai-ask-q' }, skl ? tt('AI가 OpenCode의 스킬을 불러와 그 지시를 따르려고 합니다. 허용할까요?') : plg ? tt('AI가 플러그인 도구를 실행하려고 합니다. 허용할까요?') : mcp ? tt('외부 MCP 서버로 이 요청을 보내려고 합니다. 허용할까요?') : tt('AI가 문서를 바꾸려고 합니다. 허용할까요?')),
     h('div', { class: 'ai-ask-bs' },
       btn(tt('허용'), 'allow', 'primary', tt('이번만 허용 (Enter)')),
-      btn(tt('이 대화에서 모두 허용'), 'always', '', mcp ? tt('이 대화에서는 더 묻지 않고 실행합니다') : tt('이 대화에서는 더 묻지 않고 바꿉니다')),
+      skl ? null : btn(tt('이 대화에서 모두 허용'), 'always', '', mcp ? tt('이 대화에서는 더 묻지 않고 실행합니다') : tt('이 대화에서는 더 묻지 않고 바꿉니다')),
       btn(tt('거부'), 'deny', 'danger', tt('거부하고 멈춤 (Esc)'))),
-    h('div', { class: 'ai-ask-hint' }, plg ? tt('문서를 바꾼 것은 Ctrl+Z로 되돌릴 수 있지만, 플러그인이 바깥에 한 일은 되돌리지 못할 수 있습니다. 다르게 하려면 아래에 적어 보내세요.') : mcp ? tt('이 요청은 이 파일 밖의 서버에서 실행되며 Ctrl+Z로 되돌릴 수 없습니다. 다르게 하려면 아래에 적어 보내세요.')
+    h('div', { class: 'ai-ask-hint' }, skl ? tt('이 스킬은 이 대화에서 다시 묻지 않습니다. 외부 도구와 문서 편집에는 각각의 권한이 그대로 적용됩니다. 다르게 하려면 아래에 적어 보내세요.') : plg ? tt('문서를 바꾼 것은 Ctrl+Z로 되돌릴 수 있지만, 플러그인이 바깥에 한 일은 되돌리지 못할 수 있습니다. 다르게 하려면 아래에 적어 보내세요.') : mcp ? tt('이 요청은 이 파일 밖의 서버에서 실행되며 Ctrl+Z로 되돌릴 수 없습니다. 다르게 하려면 아래에 적어 보내세요.')
       : tt('바꾼 것은 Ctrl+Z로 되돌릴 수 있습니다. 다르게 하려면 아래에 적어 보내세요.')))
 }
 const aiDots = () => h('span', { class: 'ai-dots', 'aria-label': tt('응답을 기다리는 중') }, h('i'), h('i'), h('i'))
@@ -431,7 +432,7 @@ async function aiRun(p, pages) {
       let r
       try {
         r = await aiChatStream(p, model, [{ role: 'system', content: aiSystemPrompt(pages, tools ? perm : null, { vision: !!tools && vision }) }, ...history],
-          { signal: ctl ? ctl.signal : undefined, tools, onDelta: (t) => { msg.content += t; if (AC.chat === chat) aiPaintLive() } })
+          { signal: ctl ? ctl.signal : undefined, tools, external: perm !== 'read', onDelta: (t) => { msg.content += t; if (AC.chat === chat) aiPaintLive() } })
       } catch (e) {
         if (ctl && ctl.signal.aborted) msg.stopped = true
         else msg.error = (e && e.message) || tt('응답을 받지 못했습니다')

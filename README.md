@@ -221,9 +221,12 @@ OPENCODE_PASSWORD=<password> opencode serve --port 4096 --cors null
 ```
 
 `--cors null` is for a page opened as a file; for a hosted page use its origin (such as `--cors https://example.com`),
-and leave the option out for a page on `localhost`. Each question runs in a temporary OpenCode session that can use only
-Offidia's tools, with the same approval cards; OpenCode's own shell and file tools are turned off, and the session is
-deleted afterwards. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
+and leave the option out for a page on `localhost`. Each question runs in a temporary OpenCode session that can use
+Offidia's tools and the MCP servers and skills set up in OpenCode, and is deleted afterwards. OpenCode runs the MCP tools,
+and an approval card in Offidia asks before each call unless you allow them all for that chat. A skill asks the first time
+it loads in a chat. A tool or skill saved as always allowed in OpenCode is blocked here, because OpenCode would use it
+without asking. OpenCode's own shell and file tools are turned off, so a skill that runs commands or reads other files
+works only in part. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
 folder if you do not want them. Tested with OpenCode 2.6.7; attaching the tools relies on an API that OpenCode marks as
 experimental.
 

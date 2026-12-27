@@ -962,6 +962,10 @@ I18N.en = {
   '잠긴 페이지입니다': 'This page is locked',
   '(생략: 맥락이 너무 깁니다)': '(omitted: context is too long)',
 
+  // ai-opencode.js
+  '{tool} 실패': '{tool} failed',
+  '스킬 불러오기': 'Load skill',
+
   // ai-agent.js
   '{block} 안': 'inside {block}',
   '{block} 뒤': 'after {block}',
@@ -1021,7 +1025,6 @@ I18N.en = {
   '페이지를 휴지통으로': 'Move page to trash',
   '하위 페이지 {n}개 포함': { one: 'including {n} subpage', other: 'including {n} subpages' },
   '{page}을(를) 휴지통으로 옮김': 'Moved {page} to the trash',
-  '{tool} 실패': '{tool} failed',
   '도구': 'Tool',
 
   // ai-chat-panel.js
@@ -1079,6 +1082,7 @@ I18N.en = {
   '거부함': 'Denied',
   '건너뜀': 'Skipped',
   '중단됨': 'Stopped',
+  '스킬 불러오기 허용 요청': 'Skill permission request',
   '플러그인 도구 실행 허용 요청': 'Plugin tool permission request',
   'MCP 도구 실행 허용 요청': 'MCP tool permission request',
   'AI 편집 허용 요청': 'AI edit permission request',
@@ -1088,6 +1092,7 @@ I18N.en = {
   '바뀐 뒤': 'After',
   '요청 인자': 'Arguments',
   '넣을 내용': 'To be added',
+  'AI가 OpenCode의 스킬을 불러와 그 지시를 따르려고 합니다. 허용할까요?': 'The AI wants to load a skill from OpenCode and follow its instructions. Allow it?',
   'AI가 플러그인 도구를 실행하려고 합니다. 허용할까요?': 'The AI wants to run a plugin tool. Allow it?',
   '외부 MCP 서버로 이 요청을 보내려고 합니다. 허용할까요?': 'The AI wants to send this request to an external MCP server. Allow it?',
   'AI가 문서를 바꾸려고 합니다. 허용할까요?': 'AI wants to change the document. Allow it?',
@@ -1098,6 +1103,7 @@ I18N.en = {
   '이 대화에서는 더 묻지 않고 바꿉니다': 'Makes changes in this chat without asking again',
   '거부': 'Deny',
   '거부하고 멈춤 (Esc)': 'Deny and stop (Esc)',
+  '이 스킬은 이 대화에서 다시 묻지 않습니다. 외부 도구와 문서 편집에는 각각의 권한이 그대로 적용됩니다. 다르게 하려면 아래에 적어 보내세요.': "You won't be asked about this skill again in this chat. External tools and edits still follow their own permissions. To do something else, type it below and send.",
   '문서를 바꾼 것은 Ctrl+Z로 되돌릴 수 있지만, 플러그인이 바깥에 한 일은 되돌리지 못할 수 있습니다. 다르게 하려면 아래에 적어 보내세요.': 'Changes to the document can be undone with Ctrl+Z, but what the plugin does elsewhere may not be. To do it differently, write below.',
   '이 요청은 이 파일 밖의 서버에서 실행되며 Ctrl+Z로 되돌릴 수 없습니다. 다르게 하려면 아래에 적어 보내세요.': "This request runs on a server outside this file and can't be undone with Ctrl+Z. To change it, type below before sending.",
   '바꾼 것은 Ctrl+Z로 되돌릴 수 있습니다. 다르게 하려면 아래에 적어 보내세요.': 'You can undo changes with Ctrl+Z. To do it differently, write what you want below and send it.',
