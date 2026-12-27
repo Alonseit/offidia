@@ -54,6 +54,7 @@ body:not(.editing) .status.edit-only:is(.syncing,.working){display:flex!importan
 .page-tools::-webkit-scrollbar{display:none}
 .page-tools button{border:0;background:none;color:var(--faint);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;white-space:nowrap;opacity:0;flex:none}
 .page-tools button:hover{background:var(--hover);color:var(--muted)}
+.page-tools button:focus-visible{outline-offset:-2px} /* 줄이 넘치는 것을 자르므로 안쪽에 */
 .page-tools .bl-ic{display:inline-flex;margin-inline-end:.45em}
 .page-tools .bl-tw{margin-inline-start:2px}
 .page-head:is(:hover,.hover) .page-tools button,.page-tools:has(:focus-visible) button{opacity:1}

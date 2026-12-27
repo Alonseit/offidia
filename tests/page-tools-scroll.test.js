@@ -79,6 +79,25 @@ const H = require('./lib/harness'), { ok } = H
   })
   ok(scrolled > 0, 'peek: tools bar accepts horizontal scroll', scrolled)
 
+  // 가로로 미는 줄은 넘치는 것을 자르므로 단추의 포커스 테두리가 줄 안에 다 들어가야 한다(맨 앞 · 맨 뒤 단추가 잘리기 쉽다)
+  const focusCut = (sel) => page.evaluate((q) => {
+    // 줄 밖에 떠 있는(absolute) 단추는 이 줄이 자르지 않는다
+    const bar = document.querySelector(q), cut = [], list = [...bar.querySelectorAll('button:not(:disabled),a')].filter((b) => getComputedStyle(b).position !== 'absolute')
+    for (const b of list) {
+      b.focus({ focusVisible: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      const s = getComputedStyle(b), out = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset)
+      const o = bar.getBoundingClientRect(), r = b.getBoundingClientRect()
+      const room = Math.min(r.left - o.left, o.right - r.right, r.top - o.top, o.bottom - r.bottom)
+      if (s.outlineStyle === 'none' || out > room + 0.1) cut.push([b.className || b.textContent, s.outlineStyle, out, room])
+    }
+    document.activeElement.blur()
+    return { n: list.length, cut }
+  }, sel)
+  for (const sel of ['.peek-host .db-tools', '.peek .page-tools', '.peek-bar']) {
+    const f = await focusCut(sel)
+    ok(f.n > 0 && !f.cut.length, 'focus ring is not cut off: ' + sel, f)
+  }
+
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => { const el = document.querySelector('.peek'); if (el) el.style.removeProperty('--peek-w') })
   await go('p-help-page')
