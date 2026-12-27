@@ -1048,6 +1048,8 @@ I18N.es = {
   '일본어': 'Japonés',
   '아랍어': 'Árabe',
   '히브리어': 'Hebreo',
+  '독일어': 'Alemán',
+  '포르투갈어': 'Portugués',
   '영어': 'Inglés',
   '한국어': 'Coreano',
   '이 페이지 요약하기': 'Resumir esta página',

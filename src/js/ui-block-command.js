@@ -52,8 +52,8 @@ function openBlockCmd() {
   blockCmd = ctx
   input.addEventListener('input', () => {
     if (menu !== m) return
-    const q = input.value.trim().toLowerCase()
-    fillMenu(q ? all.filter((it) => !it.section && (it.label + ' ' + (it.kw || '')).toLowerCase().includes(q)) : all)
+    const q = uiFold(input.value.trim())
+    fillMenu(q ? all.filter((it) => !it.section && uiFold(it.label + ' ' + (it.kw || '')).includes(q)) : all)
   })
   input.addEventListener('blur', () => setTimeout(() => { if (menu === m && document.activeElement !== input) closeMenu() }, 0))
   input.focus({ preventScroll: true })
