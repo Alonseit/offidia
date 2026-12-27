@@ -810,7 +810,7 @@ function p2pWatchSettings(repaint) {
   }
   P2P.views.add(P2P.stView)
 }
-/** 설정 › 기기 간 동기화: 방 열기 · 들어가기 · 나가기는 상단 바의 공유 단추(share.js)로 옮겼다. 여기에는 그리로 가는 줄과 신호 릴레이만 */
+/** 설정 › 공유와 동기화: 기기 간 동기화 · 신호 릴레이. 방 열기 · 들어가기 · 나가기는 상단 바의 공유 단추(share.js)로 옮겼다. 여기에는 그리로 가는 줄과 신호 릴레이만 */
 function stP2p(repaint) {
   p2pWatchSettings(repaint)
   const ok = p2pAvailable(), n = p2pReadyPeers().length

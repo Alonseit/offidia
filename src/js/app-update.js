@@ -159,9 +159,10 @@ async function updRefresh() {
 
 // ---- 배지 · 메뉴 · 대화상자 ----
 function renderUpdateBadge() {
+  const i = updAvailable(), dotLabel = i ? tt('새 버전 {version}이 있습니다.', { version: i.version }) : ''
+  for (const d of $$('.st-dot')) { d.hidden = !i; d.title = dotLabel; d.setAttribute('aria-label', dotLabel) } // 설정 창 › 정보 · 업데이트 옆 점
   const el = ui.updBadge
   if (!el) return
-  const i = updAvailable()
   el.hidden = !i
   if (!i) { el.textContent = ''; return }
   el.title = tt('새 버전 {version} — 눌러서 업데이트', { version: i.version })

@@ -239,7 +239,7 @@ async function meetStop() {
   if (cur.ac) cur.ac.close().catch(() => {})
   if (cur.wake) cur.wake.release().catch(() => {})
   await meetSaveRec(cur.rec)
-  if (cur.lost) { MEET.left.set(cur.rec.block, cur.rec); meetRelease(cur); toast(tt('회의록 블록이 없어져 녹음을 멈췄습니다. 녹음은 설정 › AI에 남아 있습니다'), 7000); return }
+  if (cur.lost) { MEET.left.set(cur.rec.block, cur.rec); meetRelease(cur); toast(tt('회의록 블록이 없어져 녹음을 멈췄습니다. 녹음은 설정 › 음성 인식에 남아 있습니다'), 7000); return }
   await meetFinish(cur)
 }
 
@@ -277,7 +277,7 @@ async function meetFinish(cur) {
     MEET.left.set(rec.block, rec)
     await meetSaveRec(rec)
     meetRelease(cur)
-    toast(todo ? tt('글로 바꾸지 못했습니다: {error}', { error: rec.err }) : tt('회의록 블록을 찾지 못했습니다. 녹음은 설정 › AI에 남아 있습니다'), 7000)
+    toast(todo ? tt('글로 바꾸지 못했습니다: {error}', { error: rec.err }) : tt('회의록 블록을 찾지 못했습니다. 녹음은 설정 › 음성 인식에 남아 있습니다'), 7000)
     return
   }
   if (sttSettings().keep && !(await meetKeep(rec))) { // 문서에 넣지 못했다: 지우지 않는다

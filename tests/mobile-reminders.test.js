@@ -85,7 +85,7 @@ const doc = (docId, title, html, more = []) => ({ format: 'offidia/notes', versi
 
   // ---- 설정 ----
   const row = (k) => ev((k) => { const r = document.querySelector(`.st-row[data-key="${k}"]`); return r ? r.innerText : null }, k)
-  await page.keyboard.press('Control+,'); await page.waitForSelector('.st-full'); await page.click('.st-item[data-page="prefs"]'); await w()
+  await page.keyboard.press('Control+,'); await page.waitForSelector('.st-full'); await page.click('.st-item[data-page="general"]'); await w()
   const sw = '.st-row[data-key="remind"] .st-sw'
   eq('설정: 켜져 있다', await page.getAttribute(sw, 'aria-checked'), 'true')
   ok(!!(await row('remind-exact')), '설정: 정확한 시각을 허용하는 줄')
