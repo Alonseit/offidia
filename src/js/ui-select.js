@@ -77,9 +77,7 @@ function openSelMenu(s) {
   toCur()
   if (!input) return
   // 거르는 동안 메뉴가 움직이지 않게: 폭을 지키고, 위로 펼쳤으면 아래쪽을 고르기 칸에 붙여 둔다
-  const el = m.el, bottom = el.offsetTop + el.offsetHeight
-  el.style.minWidth = el.offsetWidth + 'px'
-  if (el.offsetTop < rect.top) { el.style.top = 'auto'; el.style.bottom = innerHeight - bottom + 'px' }
+  pinSelMenu()
   if (!touchFirst()) input.focus({ preventScroll: true })
 }
 function selPick(s, v) {

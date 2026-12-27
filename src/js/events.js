@@ -35,9 +35,16 @@ function bindEvents() {
   window.addEventListener('drop', onWindowDrop)
   window.addEventListener('hashchange', onHashChange)
   window.addEventListener('popstate', onHashChange)
-  window.addEventListener('resize', () => { closeMenu(); hideGutter() })
+  window.addEventListener('resize', () => {
+    hideGutter()
+    if (onViewChange()) return
+    closeMenu()
+  })
   ui.scroller.addEventListener('scroll', () => {
-    if (!document.activeElement?.matches('.viewer-zoom-control input')) closeMenu()
+    if (!document.activeElement?.matches('.viewer-zoom-control input')) {
+      if (floatHasTextFocus()) repositionOpenFloats()
+      else closeMenu()
+    }
     if (!BD) hideGutter()
     if (fmtEl && !fmtLink) updateFmt()
   }, { passive: true })

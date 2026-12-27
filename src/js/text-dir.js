@@ -23,8 +23,11 @@ function setDirControls(on) { lsSet(TEXT_DIR_KEY, on ? true : null) }
 const isRtlEl = (el) => !!el && el.nodeType === 1 && getComputedStyle(el).direction === 'rtl'
 /** 화면 방향 기준의 가로 변위: 오른쪽에서 왼쪽 화면이면 부호를 뒤집는다(크기 조절 손잡이 · 끌기) */
 const uiDx = (dx) => (UI_RTL ? -dx : dx)
-/** 기준 사각형에 붙여 띄우는 창의 x: 화면 방향의 시작 쪽 가장자리를 맞추고 화면 안에 둔다 */
-const popX = (rect, w) => Math.max(8, Math.min(UI_RTL ? rect.right - w : rect.left, innerWidth - w - 8))
+/** 기준 사각형에 붙여 띄우는 창의 x: 화면 방향의 시작 쪽 가장자리를 맞추고 보이는 화면(visualViewport) 안에 둔다 */
+const popX = (rect, w) => {
+  const v = typeof viewBox === 'function' ? viewBox() : { left: 0, right: innerWidth }
+  return Math.max(v.left + 8, Math.min(UI_RTL ? rect.right - w : rect.left, v.right - w - 8))
+}
 
 function setBlockDir(ids, d) {
   commit(() => { for (const id of ids) { const b = blockById(id); if (!b) continue; if (TEXT_DIRS.includes(d)) b.dir = d; else delete b.dir } })

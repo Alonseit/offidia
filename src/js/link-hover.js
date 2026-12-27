@@ -77,11 +77,13 @@ function hideLinkPop() {
 function placeLinkPop(el, a, y) {
   const rs = [...a.getClientRects()]
   const r = rs.find((q) => y >= q.top - 1 && y <= q.bottom + 1) || rs[rs.length - 1] || a.getBoundingClientRect()
-  document.body.append(el)
+  mountFloat(el)
   const w = el.offsetWidth, ht = el.offsetHeight
-  const top = r.bottom + 4 + ht > innerHeight - 8 ? r.top - ht - 4 : r.bottom + 4
+  const v = viewBox()
+  const top = r.bottom + 4 + ht > v.bottom - 8 ? r.top - ht - 4 : r.bottom + 4
   el.style.left = Math.round(popX(r, w)) + 'px'
-  el.style.top = Math.round(Math.max(8, top)) + 'px'
+  el.style.top = Math.round(Math.max(v.top + 8, top)) + 'px'
+  clampFloat(el)
 }
 const linkEditable = (a) => { const ed = editableOf(a); return S.mode === 'edit' && !pageLocked() && ed && ed.isContentEditable ? ed : null }
 function showLinkPop(a, y) {
@@ -117,7 +119,10 @@ function bindLinkPop() {
     if (!LP.el || !LP.el.contains(e.target)) hideLinkPop()
   }, true)
   document.addEventListener('keydown', (e) => { if (LP.el && !LP.el.contains(e.target)) hideLinkPop() }, true)
-  ui.scroller.addEventListener('scroll', () => { hideLinkPop(); if (LP.edit) LP.edit.done(true) }, { passive: true })
+  ui.scroller.addEventListener('scroll', () => {
+    if (LP.edit && floatHasTextFocus()) { repositionOpenFloats(); return }
+    hideLinkPop(); if (LP.edit) LP.edit.done(true)
+  }, { passive: true })
   window.addEventListener('hashchange', () => { hideLinkPop(); if (LP.edit) LP.edit.done(false) })
 }
 
