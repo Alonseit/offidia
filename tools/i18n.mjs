@@ -335,9 +335,9 @@ export function i18nReport(srcDir) {
 }
 
 // ---- 사전 파일 다시 쓰기 ----
-const q = (s) => (String(s).includes("'") && !/["\\\n\r\t\u2028\u2029]/.test(s) ? JSON.stringify(String(s)) : qs(s))
+export const q = (s) => (String(s).includes("'") && !/["\\\n\r\t\u2028\u2029]/.test(s) ? JSON.stringify(String(s)) : qs(s))
 const qs = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "'"
-const val = (v) => (v == null ? 'null' : typeof v === 'string' ? q(v) : '{ ' + Object.entries(v).map(([k, s]) => `${k}: ${q(s)}`).join(', ') + ' }')
+export const val = (v) => (v == null ? 'null' : typeof v === 'string' ? q(v) : '{ ' + Object.entries(v).map(([k, s]) => `${k}: ${q(s)}`).join(', ') + ' }')
 function writeCatalog(lang, cat, keys) {
   const head = cat.text.slice(0, cat.text.indexOf(`I18N.${lang} = {`))
   let body = '', file = ''

@@ -60,6 +60,7 @@ export const js = [
   // A. 기반
   ['core-base.js', null],
   ['i18n.js', '// ---- 다국어'],
+  ['dict-pack.js', '// ---- 번역 사전 묶음 풀기', { optional: true }],
   ['i18n-en.js', '// ---- 영어 사전'],
   ['demo-en.js', '// ---- 시작 문서(데모) 영어판'],
   ['i18n-es.js', '// Español'],
