@@ -55,7 +55,7 @@ function aiRowValue(row, p) {
   if (p.type === 'button' || isEmptyVal(row, p)) return undefined
   const v = propVal(row, p)
   switch (p.type) {
-    case 'number': return typeof v === 'number' ? v : parseNum(v)
+    case 'number': return typeof v === 'number' ? v : parseNumPlain(v)
     case 'checkbox': return !!v
     case 'select': case 'status': return (optOf(p, v) || {}).name
     case 'multi_select': return (Array.isArray(v) ? v : []).map((id) => (optOf(p, id) || {}).name).filter(Boolean)
@@ -165,7 +165,7 @@ function aiValue(p, v, ctx, dry) {
   switch (p.type) {
     case 'title': if (typeof v !== 'string' && typeof v !== 'number') throw bad('a string'); return String(v).replace(/\s*\n\s*/g, ' ').slice(0, 2000)
     case 'text': case 'url': case 'email': case 'phone': if (typeof v !== 'string' && typeof v !== 'number') throw bad('a string'); return String(v).slice(0, 20000)
-    case 'number': { const n = typeof v === 'number' ? v : typeof v === 'string' ? parseNum(v) : null; if (n == null || !Number.isFinite(n)) throw bad('a number'); return n }
+    case 'number': { const n = typeof v === 'number' ? v : typeof v === 'string' ? parseNumPlain(v) : null; if (n == null || !Number.isFinite(n)) throw bad('a number'); return n }
     case 'checkbox':
       if (typeof v === 'boolean') return v
       if (typeof v === 'string' || typeof v === 'number') return /^(yes|true|y|✓|✔|o|예|1|checked|on)$/i.test(String(v).trim())
@@ -616,7 +616,7 @@ function aiFilters(dbp, list, depth) {
     if (!NO_VALUE_OPS.has(op)) {
       const raw = f.value
       if (raw == null || raw === '') throw aiErr(`Filter on "${p.name}" with ${op} needs a value.`)
-      if (kind === 'number') { const n = typeof raw === 'number' ? raw : parseNum(raw); if (n == null) throw aiErr(`Filter on "${p.name}" needs a number.`); value = n }
+      if (kind === 'number') { const n = typeof raw === 'number' ? raw : parseNumPlain(raw); if (n == null) throw aiErr(`Filter on "${p.name}" needs a number.`); value = n }
       else if (kind === 'option' || kind === 'multi') {
         const n = String(raw).trim()
         if (PERSON_TYPES.has(p.type) && n.toLowerCase() === 'me') value = ME // 이 브라우저의 나(people-me.js)
@@ -993,7 +993,7 @@ function aiAutoSpec(dbp, s, base) {
       if (p.type === 'select' || p.type === 'status') return { prop: p.id, value: opt(p, v) }
       if (p.type === 'multi_select') return { prop: p.id, value: (Array.isArray(v) ? v : [v]).map((n) => opt(p, n)) }
       if (p.type === 'checkbox') return { prop: p.id, value: v === true || v === 'true' }
-      if (p.type === 'number') { const n = typeof v === 'number' ? v : parseNum(v); if (n == null) throw aiErr(`actions[${i}]: "${p.name}" needs a number.`); return { prop: p.id, value: n } }
+      if (p.type === 'number') { const n = typeof v === 'number' ? v : parseNumPlain(v); if (n == null) throw aiErr(`actions[${i}]: "${p.name}" needs a number.`); return { prop: p.id, value: n } }
       if (p.type === 'date') { const d = parseDateLoose(str(v)); if (!d) throw aiErr(`actions[${i}]: "${p.name}" needs a date (or now: true).`); return { prop: p.id, value: d } }
       if (!str(v)) throw aiErr(`actions[${i}]: give a value (or clear: true).`)
       return { prop: p.id, value: str(v) }

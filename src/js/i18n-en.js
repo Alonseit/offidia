@@ -1037,6 +1037,8 @@ I18N.en = {
   '일본어': 'Japanese',
   '아랍어': 'Arabic',
   '히브리어': 'Hebrew',
+  '독일어': 'German',
+  '포르투갈어': 'Portuguese',
   '영어': 'English',
   '한국어': 'Korean',
   '이 페이지 요약하기': 'Summarize this page',

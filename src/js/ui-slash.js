@@ -57,8 +57,8 @@ function openSlash(el, id, start, fromPlus = false) {
 }
 function closeSlash() { if (slash) closeMenu() }
 function slashItems(q, ctx) {
-  q = q.trim().toLowerCase()
-  const pick = (items) => items.filter((it) => !q || (it.label + ' ' + it.kw + ' ' + it.t).toLowerCase().includes(q))
+  q = uiFold(q.trim()) // 악센트 없이: /uberschrift → Überschrift
+  const pick = (items) => items.filter((it) => !q || uiFold(it.label + ' ' + it.kw + ' ' + it.t).includes(q))
     .map((it) => ({ label: it.label, hint: it.hint, icon: it.icon, action: () => applySlash(it.t, ctx) }))
   // 플러그인이 단 항목(plugin 필드 — plugins-runtime.js)은 따로 "플러그인" 구획에
   const list = pick(SLASH_ITEMS), more = pick(MORE_SLASH.filter((it) => !it.plugin)), dbs = pick(DB_SLASH), plg = pick(MORE_SLASH.filter((it) => it.plugin))

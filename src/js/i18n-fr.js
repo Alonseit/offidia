@@ -1035,6 +1035,8 @@ I18N.fr = {
   '일본어': 'Japonais',
   '아랍어': 'Arabe',
   '히브리어': 'Hébreu',
+  '독일어': 'Allemand',
+  '포르투갈어': 'Portugais',
   '영어': 'Anglais',
   '한국어': 'Coréen',
   '이 페이지 요약하기': 'Résumer cette page',

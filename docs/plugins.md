@@ -141,7 +141,7 @@ So **register everything at the top level** of `main.js`: each frame needs the d
 ```js
 offidia.api        // 1
 offidia.version    // offidia version, e.g. "1.4.250"
-offidia.lang       // app language: "en" | "ko" | "ja" | "zh" | "es" | "fr"
+offidia.lang       // app language: "en" | "ko" | "ja" | "zh" | "es" | "fr" | "de" | "pt" | "ar" | "he"
 offidia.locale     // the locale offidia formats numbers and dates with, e.g. "ko-KR", "es-419"
 offidia.i18n(dict) // a translate function, see Languages
 offidia.context    // "main" | "block" | "view" | "panel"
@@ -398,7 +398,7 @@ What a plugin may add or change:
 
 ### Languages
 
-offidia's app is in English, Korean, Japanese, Simplified Chinese, Spanish, French, Arabic and Hebrew. Changing the app language reloads the page, so a plugin always starts in the language it will show. Arabic (`ar`) and Hebrew (`he`) mirror the app from right to left; when `offidia.lang` is one of them, set `dir="rtl"` on what your frames draw.
+offidia's app is in English, Korean, Japanese, Simplified Chinese, Spanish, French, German, Brazilian Portuguese (`pt`), Arabic and Hebrew. Changing the app language reloads the page, so a plugin always starts in the language it will show. Arabic (`ar`) and Hebrew (`he`) mirror the app from right to left; when `offidia.lang` is one of them, set `dir="rtl"` on what your frames draw.
 
 - **Name and description**: `manifest.locales` (and the same field in `catalog.json`) translates them. offidia shows the app language's text in Browse, the review dialog, settings, menus and fallbacks, and the default `name` / `description` where a language is missing. The translations are part of the plugin's code hash like the rest of the manifest.
 - **Everything the plugin shows** (command names, slash items, block, page, view and panel names, setting labels, toasts, what frames draw): translate it in `main.js`. `offidia.i18n` picks a table by `offidia.lang`, falls back to `en`, then to the first table, then to the key, and fills in `{name}` placeholders:

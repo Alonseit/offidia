@@ -72,8 +72,8 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       await T.ctx.close()
     }
     {
-      const T = await open('de-DE')
-      eq('지원하지 않는 언어(독일어) → en', await T.ev(() => window.__ev('UI_LANG')), 'en')
+      const T = await open('it-IT')
+      eq('지원하지 않는 언어(이탈리아어) → en', await T.ev(() => window.__ev('UI_LANG')), 'en')
       await T.ctx.close()
     }
     // ---- 지역 형식: 브라우저 지역(en-AU · en-GB)을 따르고, 고른 값이 앞선다 ----
@@ -375,6 +375,47 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       const stHe = await settingsTexts(W)
       ok(/שפה/.test(stHe.prefs) && !settingsHangul(stHe).length, 'he: settings window has no Hangul', settingsHangul(stHe).slice(0, 12))
       ok(!W.errs.length, 'he: no console errors', W.errs)
+      await W.ctx.close()
+    }
+
+    // ---- 독일어 · 포르투갈어(브라질): 한글 없음 · 24시간제 · 쉼표 소수점 숫자와 일/달 날짜를 다시 읽기 · 그 언어로 친 날짜 · 색 명령(악센트 없이도) ----
+    for (const [locale, lang, C] of [
+      ['de-DE', 'de', { dates: ['Dezember 2026', '25. Dez.', '3. Jan. 2027', '15:05', 'So', 'Montag', '25.12.2026'], word: 'morgen', words: ['Heute', 'übermorgen', 'vorgestern', '25.12.', '25. Dezember', '3. Jan. 2027 15:00', '25.12.2026', '3. März', '12/25'],
+        loose: ['25. Dez. 2026', '3. März 2027 09:05', '25.12.2026', '31.2.2026'], slash: ['Überschrift', 'uberschrift'], colors: ['rot', 'blau hintergrund', 'blauer hintergrund', 'grün hintergrund', 'standard'], lang: /Sprache/ }],
+      ['pt-BR', 'pt', { dates: ['dezembro de 2026', '25 de dez.', '3 de jan. de 2027', '15:05', 'Dom', 'Segunda-feira', '25/12/2026'], word: 'amanhã', words: ['Hoje', 'depois de amanhã', 'anteontem', '25/12', '25 de dezembro', '3 de jan. de 2027 15:00', '25/12/2026', '3 de março', '12/25'],
+        loose: ['25 de dez. de 2026', '3 de mar. de 2027 09:05', '25/12/2026', '31/2/2026'], slash: ['Título', 'titulo'], colors: ['vermelho', 'fundo azul', 'azul fundo', 'fundo verde', 'padrão'], lang: /Idioma/ }],
+    ]) {
+      const W = await open(locale)
+      const E = (x) => W.ev((x) => window.__ev(x), x)
+      eq(`${locale} → ${lang}`, await E('[document.documentElement.lang, UI_LANG, UI_LOCALE, UI_NUM_DEC]'), [lang, lang, locale, ','])
+      eq(`${lang}: 날짜 표기`, await E("[fmtYM(2026, 12), fmtMD(12, 25), fmtYMD(2027, 1, 3), fmtHM(15, 5), fmtDow(0), fmtDow(1, 'long'), new Date(2026, 11, 25).toLocaleDateString(UI_DATE_LOCALE)]"), C.dates)
+      let t = await W.ev(() => document.body.innerText)
+      ok(!hangulLines(t).length, `${lang}: starter doc + shell has no Hangul`, hangulLines(t).slice(0, 12))
+      // 화면에 보인 숫자를 다시 읽으면 같은 값이다(칸 복사 → 붙여넣기 · CSV)
+      eq(`${lang}: 보인 숫자를 다시 읽는다`, await E("[['comma', 1234], ['comma', 1234567.5], ['comma', -12.5], ['percent', 1234], ['percent', 12.5], ['won', 5000], ['dollar', 1234.5], ['number', 1234.5], ['number', 1.234]].map(([f, n]) => parseNum(fmtNumber(n, f), f))"), [1234, 1234567.5, -12.5, 1234, 12.5, 5000, 1234.5, 1234.5, 1.234])
+      eq(`${lang}: 친 숫자 · 수식 toNumber는 화면 언어를 따르지 않는다`, await E("[parseNum('1.234,56'), parseNum('12,5'), parseNum('1.234.567'), parseNumPlain('1,234'), inferType(['1.234,50', '12,5'])]"), [1234.56, 12.5, 1234567, 1234, 'number'])
+      eq(`${lang}: 보인 날짜를 다시 읽는다`, await E(`${JSON.stringify(C.loose)}.map(parseDateLoose)`), ['2026-12-25', '2027-03-03T09:05', '2026-12-25', ''])
+      eq(`${lang}: 친 날짜`, await E(`${JSON.stringify(C.words)}.map((w) => parseMentionDate(w, new Date(2026, 11, 14)))`), ['2026-12-14', '2026-12-16', '2026-12-12', '2026-12-25', '2026-12-25', '2027-01-03T15:00', '2026-12-25', '2026-03-03', '2026-12-25'])
+      eq(`${lang}: 색 명령`, await E(`${JSON.stringify(C.colors)}.map((q) => (withColorSlash(q, {}, [])[0] || {}).hint || '')`), await E("[tt('글자 색'), tt('배경 색'), tt('배경 색'), tt('배경 색'), tt('글자 색 · 배경 색 지우기')]"))
+      ok(await W.ev((d) => window.offidia.loadDoc(JSON.stringify(d)), DOC), `${lang}: loadDoc`)
+      await W.ev(() => window.offidia.setMode('edit')); await W.w(300)
+      for (const q of C.slash) ok(await E(`slashItems(${JSON.stringify(q)}, {}).some((it) => it.label && it.label.includes(${JSON.stringify(C.slash[0])}))`), `${lang}: slash menu finds “${q}”`)
+      await W.page.click('[data-edit="b1"]'); await W.page.keyboard.press('End'); await W.page.keyboard.press('Enter'); await W.page.keyboard.type('/'); await W.w(300)
+      t = await W.ev(() => (document.querySelector('.slash, .menu') || {}).innerText || '')
+      ok(t.length > 20 && !hangulLines(t).length, `${lang}: slash menu has no Hangul`, hangulLines(t).slice(0, 12))
+      await W.page.keyboard.press('Escape'); await W.w(150)
+      await W.page.click('[data-edit="b1"]'); await W.page.keyboard.press('End'); await W.page.keyboard.type(' @' + C.word); await W.w(250)
+      await W.page.keyboard.press('Enter'); await W.w(250)
+      const chip = await W.ev(() => [((document.querySelector('[data-edit="b1"] time') || {}).textContent) || null, window.__ev("tt('내일')")])
+      eq(`${lang}: @${C.word} → tomorrow chip`, chip[0], chip[1])
+      const st = await settingsTexts(W)
+      ok(C.lang.test(st.prefs) && !settingsHangul(st).length, `${lang}: settings window has no Hangul`, settingsHangul(st).slice(0, 12))
+      for (const v of ['Board', 'Calendar']) {
+        await W.ev((name) => { const e = [...document.querySelectorAll('.db .db-tab')].find((x) => x.textContent.trim() === name); e.click() }, v); await W.w(400)
+        t = await W.ev(() => (document.querySelector('.db') || {}).innerText || '')
+        ok(!hangulLines(t).length, `${lang}: ${v} view has no Hangul`, hangulLines(t).slice(0, 12))
+      }
+      ok(!W.errs.length, `${lang}: no console errors`, W.errs)
       await W.ctx.close()
     }
   } finally {
