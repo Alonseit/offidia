@@ -261,22 +261,29 @@ function stAbout(repaint) {
 const stNarrow = () => innerWidth <= 760
 /** 설정 창이 지금 가장 위에 떠 있는지(위에 띄운 대화상자가 없는지) */
 const stOnTop = (c = ST.cur) => !!c && c.back.isConnected && $$('.modal-back').pop() === c.back
-/** 설정 창을 연다. page: 처음 보일 분류(없으면 마지막으로 본 것). 이미 떠 있으면 그 분류로 옮긴다 */
+/** 설정 창을 연다. page: 처음 보일 분류(없으면 마지막으로 본 것). 이미 떠 있으면 그 분류로 옮긴다.
+ *  창이 떠 있는 동안 창 너비가 좁은 화면과 넓은 화면 사이를 오가면 그 모드(전체 화면 쪽지 ↔ 대화상자)로 다시 그린다 */
 function openSettings(page) {
-  if (ST.cur && ST.cur.back.isConnected) { if (page) ST.cur.show(page); return ST.cur }
+  if (ST.cur && ST.cur.back.isConnected) {
+    ST.cur.sync()
+    if (page) ST.cur.show(page)
+    return ST.cur
+  }
   closeMenu(); closePop(); hideFmt()
   const opener = document.activeElement
-  const full = stNarrow() // 좁은 화면: 전체 화면 쪽지(대화상자 대신)
+  const narrow = stNarrow() // 좁은 화면: 전체 화면 쪽지(대화상자 대신)
   // focus: 마지막으로 초점이 있던 줄(다시 그린 뒤 그 조작으로 돌려준다). ai · mcp: AI · MCP 칸 묶음
-  // full: list 는 분류 목록을 보이는지(분류를 누르면 false), listTop 은 목록으로 돌아왔을 때의 스크롤
-  const st = { page: page || (full ? null : ST.last), q: '', focus: null, ai: null, mcp: null, full, list: full && !page, listTop: 0 }
+  // full: 지금 전체 화면 쪽지인지, list 는 분류 목록을 보이는지(분류를 누르면 false), listTop 은 목록으로 돌아왔을 때의 스크롤
+  const st = { page: page || (narrow ? null : ST.last), q: '', focus: null, ai: null, mcp: null, full: narrow, list: narrow && !page, listTop: 0 }
   const search = h('input', { type: 'search', class: 'st-search', placeholder: tt('설정 찾기'), spellcheck: 'false', 'aria-label': tt('설정 찾기') })
   const nav = h('nav', { class: 'st-nav', 'aria-label': tt('설정') })
   const main = h('div', { class: 'st-main' })
+  const fullBody = h('div', { class: 'st-full-body' })
+  let back = null
   const close = () => {
-    if (!back.isConnected) return
+    if (!back || !back.isConnected) return
     endRun()
-    back.remove(); document.removeEventListener('keydown', onKey, true); document.body.classList.remove('st-open')
+    back.remove(); document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', sync); document.body.classList.remove('st-open')
     if (st.ai) st.ai.dispose()
     if (st.mcp) st.mcp.dispose()
     ST.cur = null
@@ -285,18 +292,24 @@ function openSettings(page) {
   const closeBtn = h('button', { type: 'button', class: 'st-x', title: tt('닫기 (Esc)'), 'aria-label': tt('닫기'), onclick: close }, svgIcon('x'))
   const backBtn = h('button', { type: 'button', class: 'st-backbtn', title: tt('뒤로'), 'aria-label': tt('뒤로'), hidden: true, onclick: () => showList() }, svgIcon('arrow-left'))
   const headTitle = h('div', { class: 'st-head-title' })
-  const fullBody = h('div', { class: 'st-full-body' })
-  const back = full
-    ? h('div', { class: 'modal-back st-full', role: 'dialog', 'aria-modal': 'true', 'aria-label': tt('설정'), tabindex: '-1' }, // .modal-back: 전역 단축키가 쉬고 인쇄에서 빠진다
-        h('header', { class: 'st-head' }, backBtn, headTitle, closeBtn),
-        h('label', { class: 'st-find st-find-full' }, svgIcon('search'), search),
-        fullBody)
-    : h('div', { class: 'modal-back st-back', onmousedown: (e) => { if (e.target === back) close() } },
-        h('div', { class: 'modal st', role: 'dialog', 'aria-modal': 'true', 'aria-label': tt('설정') },
-          h('div', { class: 'st-side' }, h('label', { class: 'st-find' }, svgIcon('search'), search), nav),
-          main,
-          closeBtn))
-  if (full) fullBody.append(nav, main)
+  const onBackFocus = (e) => { const r = main.contains(e.target) && e.target.closest('.st-row'); st.focus = r ? r.dataset.key : null }
+  // full: 전체 화면 쪽지 껍데기(머리 줄 · 찾기 · 본문), 아니면 대화상자 껍데기(왼쪽 분류 · 오른쪽 줄)
+  const build = (full) => {
+    const find = h('label', { class: 'st-find' + (full ? ' st-find-full' : '') }, svgIcon('search'), search)
+    const el = full
+      ? h('div', { class: 'modal-back st-full', role: 'dialog', 'aria-modal': 'true', 'aria-label': tt('설정'), tabindex: '-1' }, // .modal-back: 전역 단축키가 쉬고 인쇄에서 빠진다
+          h('header', { class: 'st-head' }, backBtn, headTitle, closeBtn),
+          find, fullBody)
+      : h('div', { class: 'modal-back st-back', onmousedown: (e) => { if (e.target === el) close() } },
+          h('div', { class: 'modal st', role: 'dialog', 'aria-modal': 'true', 'aria-label': tt('설정') },
+            h('div', { class: 'st-side' }, find, nav),
+            main,
+            closeBtn))
+    if (full) fullBody.replaceChildren(nav, main)
+    el.addEventListener('focusin', onBackFocus)
+    return el
+  }
+  back = build(st.full)
   const terms = () => st.q.trim().toLowerCase().split(/\s+/).filter(Boolean)
   // 찾기: 분류 · 구획 이름도 함께 본다("업데이트"면 정보 · 업데이트의 줄이 모두, "시간"이면 언어와 시간의 줄이 모두 걸린다)
   const text = (x) => (x instanceof Node ? x.textContent : x) // 설명은 스스로 바뀌는 요소일 수 있다(AI 상태 · 확인 결과)
@@ -331,8 +344,9 @@ function openSettings(page) {
   const pageEl = (p, ws) => h('div', { class: 'st-inner', dataset: { page: p.id } }, h('h2', { class: 'st-title' }, p.name), p.sub && h('p', { class: 'st-sub' }, p.sub),
     p.secs.map((s) => secEl(s, ws)), p.foot && h('p', { class: 'st-foot' }, p.foot))
   const paint = () => {
-    if (!back.isConnected) return
+    if (!back || !back.isConnected) return
     // 위에 띄운 대화상자가 닫히면 초점은 body 로 떨어진다: 그때도 누른 단추로 돌려준다(찾기 칸에서 치는 중이면 두고)
+    const full = st.full
     const a = document.activeElement, keep = full ? fullBody.scrollTop : main.scrollTop
     const focusKey = st.focus && (!a || a === document.body || main.contains(a)) ? st.focus : null
     const pages = stPages(paint, st), ws = terms()
@@ -361,46 +375,64 @@ function openSettings(page) {
       ST.last = st.page
       nav.replaceChildren(...navEls(pages, ws, st.page))
       const curItem = nav.querySelector('[aria-current]')
-      if (curItem && nav.scrollWidth > nav.clientWidth) curItem.scrollIntoView({ block: 'nearest', inline: 'nearest' }) // 좁은 창: 가로 줄에서 고른 분류가 보이게
+      if (curItem && nav.scrollWidth > nav.clientWidth) curItem.scrollIntoView({ block: 'nearest', inline: 'nearest' }) // 고른 분류가 보이게
       main.replaceChildren(ws.length ? foundEl(pages, ws) : pageEl(pages.find((x) => x.id === st.page), ws))
       main.scrollTop = keep
     }
     if (focusKey && stOnTop()) { const f = main.querySelector(`.st-row[data-key="${focusKey}"] .st-ctl :is(button, select, input, a)`); if (f) f.focus({ preventScroll: true }) }
   }
-  search.addEventListener('input', () => { st.q = search.value; paint(); if (full) fullBody.scrollTop = 0; else main.scrollTop = 0 })
+  search.addEventListener('input', () => { st.q = search.value; paint(); if (st.full) fullBody.scrollTop = 0; else main.scrollTop = 0 })
   const onKey = (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return
     if (!stOnTop()) return // 위에 뜬 대화상자가 먼저
     e.preventDefault(); e.stopPropagation()
     if (menu) { closeMenu(); return } // 이 창에서 연 메뉴 · 팝오버(아이콘 고르기)가 먼저
     if (pop) { closePop(); return }
-    if (full && !st.list) { showList(); return } // 분류 쪽지에서는 분류 목록으로
+    if (st.full && !st.list) { showList(); return } // 분류 쪽지에서는 분류 목록으로
     close()
   }
   const onScroll = () => { if (menu) closeMenu() } // 펼친 고르기 칸은 제자리에 떠 있으므로
   main.addEventListener('scroll', onScroll, { passive: true })
-  if (full) fullBody.addEventListener('scroll', onScroll, { passive: true })
-  back.addEventListener('focusin', (e) => { const r = main.contains(e.target) && e.target.closest('.st-row'); st.focus = r ? r.dataset.key : null })
+  fullBody.addEventListener('scroll', onScroll, { passive: true })
   const show = (id) => {
     st.page = id; st.q = ''; search.value = ''
-    if (full) { if (st.list) st.listTop = fullBody.scrollTop; st.list = false }
+    if (st.full) { if (st.list) st.listTop = fullBody.scrollTop; st.list = false }
     paint()
-    if (full) { fullBody.scrollTop = 0; back.focus({ preventScroll: true }) } // 누른 분류 단추는 사라졌다: 초점이 뒤의 문서로 떨어지지 않게
+    if (st.full) { fullBody.scrollTop = 0; back.focus({ preventScroll: true }) } // 누른 분류 단추는 사라졌다: 초점이 뒤의 문서로 떨어지지 않게
     else main.scrollTop = 0
   }
   const showList = () => { // 좁은 화면: 분류 목록으로 돌아간다
-    if (!full || st.list) return
+    if (!st.full || st.list) return
     st.list = true; st.page = null; st.q = ''; search.value = ''
     paint()
     fullBody.scrollTop = st.listTop || 0
     back.focus({ preventScroll: true })
   }
-  ST.cur = { back, st, show, close, paint }
+  // 창 너비가 모바일(전체 화면 쪽지)과 데스크톱(대화상자) 사이를 오가면 지금 모드로 다시 그린다
+  const sync = () => {
+    if (!back || !back.isConnected) return
+    const full = stNarrow()
+    if (full === st.full) return
+    const a = document.activeElement, hadFocus = !!a && back.contains(a), searchHadFocus = a === search
+    st.full = full
+    if (full) { st.list = true; st.listTop = 0 } // 좁은 화면으로 바뀌면 분류 목록부터
+    else if (!st.page) st.page = ST.last || 'prefs'
+    const el = build(full)
+    back.replaceWith(el); back = el
+    if (ST.cur) ST.cur.back = el
+    if (full) fullBody.scrollTop = 0; else main.scrollTop = 0
+    paint()
+    if (searchHadFocus) search.focus({ preventScroll: true })
+    else if (full && hadFocus && !back.contains(document.activeElement)) back.focus({ preventScroll: true })
+    else if (!full && hadFocus && (!document.activeElement || !back.contains(document.activeElement))) search.focus({ preventScroll: true })
+  }
+  ST.cur = { back, st, show, close, paint, sync }
   document.body.append(back)
   document.body.classList.add('st-open')
   document.addEventListener('keydown', onKey, true)
+  window.addEventListener('resize', sync)
   paint()
-  if (full) back.focus({ preventScroll: true }) // 찾기 칸에 초점을 보내면 휴대폰 키보드가 저절로 올라온다
+  if (st.full) back.focus({ preventScroll: true }) // 찾기 칸에 초점을 보내면 휴대폰 키보드가 저절로 올라온다
   else search.focus()
   return ST.cur
 }
