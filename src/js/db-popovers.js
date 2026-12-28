@@ -8,7 +8,7 @@ function openPop(anchor, build, { focus = null, onClose = null, cls = '' } = {})
   if (popRepress(anchor.getBoundingClientRect())) { closePop(); closeMenu(); return null }
   closePop(); closeMenu()
   const el = h('div', { class: 'dbpop ' + cls })
-  pop = { el, build, focus, onClose, cls, anchor }
+  pop = { el, build, focus, onClose, cls, anchor, rect: snapRect(anchor.getBoundingClientRect()) } // rect: 다시 그려져 anchor가 바뀌어도 쓸 마지막 자리
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closePop() } })
   const content = build()
   if (!content) { pop = null; return null }

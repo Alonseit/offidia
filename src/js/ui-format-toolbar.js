@@ -89,8 +89,7 @@ function updateFmt() {
   let y = rect.top - ht - 8
   if (y < v.top + 8) y = rect.bottom + 8
   fmtEl.style.left = Math.max(v.left + 8, Math.min(rect.left + rect.width / 2 - w / 2, v.right - w - 8)) + 'px'
-  fmtEl.style.top = y + 'px'
-  clampFloat(fmtEl)
+  fmtEl.style.top = y + 'px' // 위아래로는 화면 안에 가두지 않는다: 고른 글이 스크롤로 사라지면 함께 사라진다
 }
 function startLink() {
   const el = selectionEditable(), sel = getSelection()

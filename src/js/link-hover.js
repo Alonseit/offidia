@@ -120,7 +120,7 @@ function bindLinkPop() {
   }, true)
   document.addEventListener('keydown', (e) => { if (LP.el && !LP.el.contains(e.target)) hideLinkPop() }, true)
   ui.scroller.addEventListener('scroll', () => {
-    if (LP.edit && floatHasTextFocus()) { repositionOpenFloats(); return }
+    if (LP.edit && keepFloatOnScroll()) { repositionOpenFloats(); return }
     hideLinkPop(); if (LP.edit) LP.edit.done(true)
   }, { passive: true })
   window.addEventListener('hashchange', () => { hideLinkPop(); if (LP.edit) LP.edit.done(false) })
@@ -178,10 +178,11 @@ function openLinkEdit(a, y = 0) {
       if (text && text !== text0) a.textContent = text
     })
   }
-  const edit = { box, done }
+  const top0 = a.getBoundingClientRect().top
+  const edit = { box, done, a, dy: y ? y - top0 : 0 } // dy: 여러 줄 링크에서 누른 줄(화면 키보드가 떠 다시 놓을 때도 그 줄에)
   LP.edit = edit
   paint()
-  placeLinkPop(box, a, y || a.getBoundingClientRect().top)
+  placeLinkPop(box, a, top0 + edit.dy)
   title.focus()
   title.select()
 }

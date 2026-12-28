@@ -42,7 +42,7 @@ function bindEvents() {
   })
   ui.scroller.addEventListener('scroll', () => {
     if (!document.activeElement?.matches('.viewer-zoom-control input')) {
-      if (floatHasTextFocus()) repositionOpenFloats()
+      if (keepFloatOnScroll()) repositionOpenFloats()
       else closeMenu()
     }
     if (!BD) hideGutter()

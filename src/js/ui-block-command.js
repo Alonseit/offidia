@@ -1,5 +1,5 @@
 // ---- 블록 명령 (Ctrl+/): 지금 블록이나 고른 블록의 메뉴를 열고, 입력으로 걸러 고른다 -------------
-let blockCmd = null // 열려 있는 동안 { input }
+let blockCmd = null // 열려 있는 동안 { input, row }
 /** 단축키의 대상 블록: 고른 블록이 있으면 그것들, 없으면 캐럿이 있는 블록. */
 function shortcutTarget() {
   const heads = selHeads()
@@ -42,7 +42,7 @@ function openBlockCmd() {
   input.style.left = popX(rect, 248) + 'px'
   input.style.top = Math.max(v.top + 8, Math.min(rect.bottom + 4, v.bottom - 48)) + 'px'
   document.body.append(input)
-  const ctx = { input }
+  const ctx = { input, row }
   const m = openMenu(input.getBoundingClientRect(), all, { keyboard: true, onClose: () => {
     if (blockCmd === ctx) blockCmd = null
     input.remove()
