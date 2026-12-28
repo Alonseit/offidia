@@ -208,7 +208,7 @@ function demoLocalize(text, doc) {
   return out
 }
 
-// ---- 언어 바꾸기: 설정 창 › 환경설정 › 언어 ----
+// ---- 언어 바꾸기: 설정 창 › 일반 › 언어 ----
 /** 고른 언어를 기억하고(null = 브라우저 설정 따르기) 저장을 마친 뒤 다시 연다. */
 async function setUiLang(lang) {
   const next = lang && UI_LANGS[lang] ? lang : null
@@ -232,7 +232,7 @@ async function uiSettingReload(key, next) {
   location.reload()
 }
 
-// ---- 지역 형식: 설정 창 › 환경설정 › 날짜 형식 ----
+// ---- 지역 형식: 설정 창 › 일반 › 날짜 형식 ----
 const UI_SAMPLE_DAY = new Date(2026, 11, 15, 15, 5)
 /** 이 지역의 날짜 · 시각 보기: 15/12/2026 · 3:05 pm */
 const uiRegionSample = (loc) => { try { loc = uiLatn(loc); return UI_SAMPLE_DAY.toLocaleDateString(loc) + ' · ' + UI_SAMPLE_DAY.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
@@ -253,7 +253,7 @@ function uiRegionChoices() {
   return list
 }
 
-// ---- 주 시작 요일: 설정 창 › 환경설정 › 주 시작 요일 (이슈 #31) ----
+// ---- 주 시작 요일: 설정 창 › 일반 › 주 시작 요일 (이슈 #31) ----
 // 노션처럼 사람(이 브라우저)의 설정이다. 캘린더 보기 · 날짜 고르기 · 날짜 멘션의 달력과 타임라인의 "주" 눈금이 따르고,
 // 보기를 새로 "주"로 묶을 때(그룹 · 차트 X축)의 기본값이 된다. 묶은 보기는 시작 요일을 보기에 저장한다(groupCfg.weekStart · chart.weekStart)
 // — 그룹 키(접기 · 숨기기)가 문서에 남으므로 보는 사람마다 달라지면 안 된다. 값은 노션처럼 0(일요일) · 1(월요일)만.

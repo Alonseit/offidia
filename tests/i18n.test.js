@@ -11,7 +11,7 @@ const hangulLines = (text) => String(text).split('\n').map((l) => l.trim()).filt
 const settingsTexts = async (T) => {
   await T.ev(() => window.__ev('void openSettings()')); await T.w(200)
   const out = {}
-  for (const id of ['prefs', 'ai', 'mcp', 'keys', 'doc', 'about']) {
+  for (const id of ['general', 'appearance', 'ai', 'stt', 'mcp', 'keys', 'doc', 'about']) {
     await T.page.click(`.st-item[data-page="${id}"]`); await T.w(80)
     out[id] = await T.ev(() => {
       const m = document.querySelector('.modal.st'), sels = [...m.querySelectorAll('select')]
@@ -25,7 +25,7 @@ const settingsTexts = async (T) => {
   return out
 }
 const settingsHangul = (texts) => Object.entries(texts).flatMap(([id, t]) => hangulLines(t).map((l) => id + ': ' + l))
-const regionRow = "stPrefs(() => {}).flatMap((s) => s.rows).find((r) => r.key === 'region')"
+const regionRow = "stGeneral(() => {}).flatMap((s) => s.rows).find((r) => r.key === 'region')"
 
 // docId를 주지 않는다: loadDoc이 시작 문서의 docId를 이어받아, 다시 열었을 때 임시본이 같은 문서로 찾아진다
 const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h', pages: [
@@ -93,7 +93,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       const T = await open('en-US')
       await T.ev(() => localStorage.setItem('offidia:region', '"en-GB"')); await T.page.reload(); await T.page.waitForFunction(() => !!window.offidia)
       eq('고른 지역 형식이 브라우저 지역보다 앞선다', await T.ev(() => window.__ev('UI_DATE_LOCALE')), 'en-GB')
-      await T.ev(() => window.__ev('void openSettings("prefs")')); await T.w(200)
+      await T.ev(() => window.__ev('void openSettings("general")')); await T.w(200)
       const sel = '.st-row[data-key="region"] select'
       const row = await T.ev(() => document.querySelector('.st-row[data-key="region"]').innerText)
       const opts = await T.ev((s) => [...document.querySelector(s).options].map((o) => o.textContent), sel)
@@ -166,7 +166,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
     ok(/Settings/.test(text) && !hangulLines(text).length, 'en: document menu has no Hangul', hangulLines(text).slice(0, 12))
     await page.keyboard.press('Escape'); await w(150)
     const stEn = await settingsTexts(T)
-    ok(/Language/.test(stEn.prefs) && /Keyboard shortcuts/.test(stEn.keys) && !settingsHangul(stEn).length, 'en: settings window has no Hangul', settingsHangul(stEn).slice(0, 12))
+    ok(/Language/.test(stEn.general) && /Keyboard shortcuts/.test(stEn.keys) && !settingsHangul(stEn).length, 'en: settings window has no Hangul', settingsHangul(stEn).slice(0, 12))
 
     // 데이터베이스 보기: 보드 · 캘린더
     for (const v of ['Board', 'Calendar']) {
@@ -188,8 +188,8 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
     const chip = await ev(() => { const t = document.querySelector('[data-edit="b1"] time'); return t ? t.textContent : null })
     eq('en: @tomorrow → Tomorrow chip', chip, 'Tomorrow')
 
-    // ---- 언어 바꾸기: 설정 창 › Preferences › Language → 한국어 → 다시 열림 ----
-    await ev(() => window.__ev('void openSettings("prefs")')); await w(200)
+    // ---- 언어 바꾸기: 설정 창 › General › Language → 한국어 → 다시 열림 ----
+    await ev(() => window.__ev('void openSettings("general")')); await w(200)
     await page.click('.st-row[data-key="lang"] select'); await w(200)
     text = await ev(() => [...document.querySelectorAll('.menu')].map((m) => m.innerText).join('\n'))
     ok(/Use browser setting/.test(text) && /한국어/.test(text) && /English/.test(text), 'language menu items', text)
@@ -201,7 +201,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
     await ev(() => document.querySelector('.banner button.primary').click()); await w(300)
     eq('document restored from draft', await ev(() => window.offidia.doc().pages.some((p) => p.id === 'r1')), true)
     // 브라우저 설정 따르기 → 저장한 값을 지우고 브라우저 언어(en)로
-    await ev(() => window.__ev('void openSettings("prefs")')); await w(200)
+    await ev(() => window.__ev('void openSettings("general")')); await w(200)
     eq('ko: 설정 창의 언어 줄', await ev(() => document.querySelector('.st-row[data-key="lang"] .st-name').textContent), '언어 · Language')
     await Promise.all([page.waitForNavigation(), page.selectOption('.st-row[data-key="lang"] select', '')])
     await page.waitForFunction(() => !!window.offidia)
@@ -236,7 +236,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       ok(/Settings/.test(t) && /设置/.test(t) && !hangulLines(t).length, 'zh: document menu has no Hangul', hangulLines(t).slice(0, 12))
       await Z.page.keyboard.press('Escape'); await Z.w(150)
       const stZh = await settingsTexts(Z)
-      ok(/Language/.test(stZh.prefs) && /语言/.test(stZh.prefs) && !settingsHangul(stZh).length, 'zh: settings window has no Hangul', settingsHangul(stZh).slice(0, 12))
+      ok(/Language/.test(stZh.general) && /语言/.test(stZh.general) && !settingsHangul(stZh).length, 'zh: settings window has no Hangul', settingsHangul(stZh).slice(0, 12))
       for (const v of ['Board', 'Calendar']) {
         await Z.ev((name) => { const e = [...document.querySelectorAll('.db .db-tab')].find((x) => x.textContent.trim() === name); e.click() }, v); await Z.w(400)
         t = await Z.ev(() => (document.querySelector('.db') || {}).innerText || '')
@@ -294,7 +294,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       ok(!font.narrow && font.yu && font.checked > 10 && !font.other.length, 'ja: full-width Japanese font, menus/buttons/inputs use the body font', font)
       await J.page.keyboard.press('Escape'); await J.w(150)
       const stJa = await settingsTexts(J)
-      ok(/言語/.test(stJa.prefs) && /外観/.test(stJa.prefs) && !settingsHangul(stJa).length, 'ja: settings window has no Hangul', settingsHangul(stJa).slice(0, 12))
+      ok(/言語/.test(stJa.general) && /外観/.test(stJa.appearance) && !settingsHangul(stJa).length, 'ja: settings window has no Hangul', settingsHangul(stJa).slice(0, 12))
       for (const v of ['Board', 'Calendar']) {
         await J.ev((name) => { const e = [...document.querySelectorAll('.db .db-tab')].find((x) => x.textContent.trim() === name); e.click() }, v); await J.w(400)
         t = await J.ev(() => (document.querySelector('.db') || {}).innerText || '')
@@ -352,7 +352,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       ok(/Settings/.test(t) && !hangulLines(t).length, 'ar: document menu has no Hangul', hangulLines(t).slice(0, 12))
       await A.page.keyboard.press('Escape'); await A.w(150)
       const stAr = await settingsTexts(A)
-      ok(/اللغة/.test(stAr.prefs) && /الخطوط/.test(stAr.prefs) && !settingsHangul(stAr).length, 'ar: settings window has no Hangul', settingsHangul(stAr).slice(0, 12))
+      ok(/اللغة/.test(stAr.general) && /الخطوط/.test(stAr.appearance) && !settingsHangul(stAr).length, 'ar: settings window has no Hangul', settingsHangul(stAr).slice(0, 12))
       for (const v of ['Board', 'Calendar']) {
         await A.ev((name) => { const e = [...document.querySelectorAll('.db .db-tab')].find((x) => x.textContent.trim() === name); e.click() }, v); await A.w(400)
         t = await A.ev(() => (document.querySelector('.db') || {}).innerText || '')
@@ -373,7 +373,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       const t = await W.ev(() => document.body.innerText)
       ok(!hangulLines(t).length, 'he: starter doc + shell has no Hangul', hangulLines(t).slice(0, 12))
       const stHe = await settingsTexts(W)
-      ok(/שפה/.test(stHe.prefs) && !settingsHangul(stHe).length, 'he: settings window has no Hangul', settingsHangul(stHe).slice(0, 12))
+      ok(/שפה/.test(stHe.general) && !settingsHangul(stHe).length, 'he: settings window has no Hangul', settingsHangul(stHe).slice(0, 12))
       ok(!W.errs.length, 'he: no console errors', W.errs)
       await W.ctx.close()
     }
@@ -409,7 +409,7 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       const chip = await W.ev(() => [((document.querySelector('[data-edit="b1"] time') || {}).textContent) || null, window.__ev("tt('내일')")])
       eq(`${lang}: @${C.word} → tomorrow chip`, chip[0], chip[1])
       const st = await settingsTexts(W)
-      ok(C.lang.test(st.prefs) && !settingsHangul(st).length, `${lang}: settings window has no Hangul`, settingsHangul(st).slice(0, 12))
+      ok(C.lang.test(st.general) && !settingsHangul(st).length, `${lang}: settings window has no Hangul`, settingsHangul(st).slice(0, 12))
       for (const v of ['Board', 'Calendar']) {
         await W.ev((name) => { const e = [...document.querySelectorAll('.db .db-tab')].find((x) => x.textContent.trim() === name); e.click() }, v); await W.w(400)
         t = await W.ev(() => (document.querySelector('.db') || {}).innerText || '')

@@ -353,7 +353,7 @@ offidia.statusBar.add({
 })
 ```
 
-- Items appear next to the save status: in the top bar, or at the bottom of the window if the user chose that in Settings › Preferences › Status position.
+- Items appear next to the save status: in the top bar, or at the bottom of the window if the user chose that in Settings › Style › Status position.
 - To change an item, call `add` again with the same `id`. `add` returns a function that removes the item.
 - Up to 5 items per plugin. Add them from the main context (at the top level of `main.js` or from commands and events there), not from a block, view or panel.
 - For progress of a running command use `offidia.ui.progress`, not a status item.

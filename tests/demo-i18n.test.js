@@ -225,7 +225,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       await T.page.evaluate(() => localStorage.setItem('offidia:lang', '"en"'))
       await T.page.reload(); await T.page.waitForFunction(() => !!window.offidia)
       eq('hosted: saved English first', await T.ev('[UI_LANG, S.doc.pages[0].title]'), ['en', 'Getting started'])
-      await T.ev('void openSettings("prefs")'); await T.page.waitForSelector('.st-row[data-key="lang"] select') // 설정 창 › Preferences › Language
+      await T.ev('void openSettings("general")'); await T.page.waitForSelector('.st-row[data-key="lang"] select') // 설정 창 › General › Language
       eq('hosted: the language select shows English', await T.page.inputValue('.st-row[data-key="lang"] select'), 'en')
       await Promise.all([T.page.waitForNavigation(), T.page.selectOption('.st-row[data-key="lang"] select', '')])
       await T.page.waitForFunction(() => !!window.offidia)

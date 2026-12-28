@@ -32,7 +32,7 @@ no server, no install, no account, no subscription.
 > The interface comes in English, Korean, Simplified Chinese, Japanese, Spanish, French,
 > German, Brazilian Portuguese, Arabic and Hebrew. Arabic and Hebrew mirror
 > the whole interface from right to left. It follows your browser's language; to switch, open
-> **Settings** (the gear at the bottom of the sidebar, or **Ctrl+,**) and choose **Language** under **Preferences**.
+> **Settings** (the gear at the bottom of the sidebar, or **Ctrl+,**) and choose **Language** under **This browser** › **General**.
 
 ## Why offidia
 
@@ -132,7 +132,7 @@ With the sidebar folded, move the mouse to the left edge to peek at it, which al
 
 The **right sidebar** (the button at the end of the top bar, or Ctrl+Alt+B) keeps the page's table of contents, its
 backlinks and the tree of all tags beside the page. Rename, merge or remove a tag everywhere from its ⋯ menu. Plugin
-panels open there too. In **Settings › Preferences › Status position** you can move the save status to a bar at the
+panels open there too. In **Settings › Style › Status position** you can move the save status to a bar at the
 bottom of the window, which also counts words.
 
 ![Tagging Weekly Sync team/meetings, clicking the tag to search it and widening the search to #team, which also finds Launch Plan, then checking off a to-do in Tasks and seeing it under Completed](docs/media/tags.gif)
@@ -144,9 +144,9 @@ text color) or image icons, serif or monospace fonts, small text, full width, pa
 (**Ctrl+Shift+L**). **Settings** (**Ctrl+,**) also holds the language, the date format of your region and the first
 day of the week.
 
-Fonts come in two kinds. Under **Settings** › **General** › **Fonts**, add font files (woff2, woff, ttf or otf) to the
+Fonts come in two kinds. Under **Settings** › **This document** › **General** › **Fonts**, add font files (woff2, woff, ttf or otf) to the
 document. They are stored inside the HTML file, so the text looks the same on every computer. Pick an added font for one
-page under **•••** › **Style**, or make it the document's default. Under **Settings** › **Preferences** › **Fonts**, set
+page under **•••** › **Style**, or make it the document's default. Under **Settings** › **Style** › **Fonts**, set
 the interface, text and code fonts from fonts installed on your computer. These apply in this browser only.
 
 ![Adding a gradient cover to a page, then switching the theme to dark in Settings and opening the Launch Plan database](docs/media/look.gif)
@@ -227,7 +227,7 @@ Addresses and tokens stay in the browser and are never written into the file.
 Type `/meeting` to add a meeting notes block, then record with the microphone or upload an audio file. The audio is
 transcribed while you record; when you stop, your AI provider writes a summary with decisions and action items as
 ordinary blocks, using the notes you typed under the block. Transcription uses your OpenAI key, a Groq key or your own
-server with an OpenAI-compatible `/audio/transcriptions` endpoint (Settings › **AI** › **Speech recognition**).
+server with an OpenAI-compatible `/audio/transcriptions` endpoint (Settings › **Speech recognition**).
 Recordings stay in your browser until they are transcribed, so a closed tab or a failed request can be resumed from
 the block. Only the microphone is recorded: other people in a video call are heard only through your speakers.
 Speakers are not told apart, and recording is not available in the Android app yet (uploading a file is).
@@ -310,7 +310,7 @@ The plugin API is in [docs/plugins.md](docs/plugins.md); example plugins are in
 Firefox and Safari do not have the File System Access API, so they cannot write back into the file.
 Edit as usual and press **Ctrl+S** to download an updated copy; until then, unsaved changes are kept in the browser.
 Changes that are not in the file yet, images included, stay in the browser as a draft, and offidia offers to restore them the next time you open the file.
-To skip that question, turn on **Settings** › **Preferences** › **Automatically restore changes**. offidia still asks when the file
+To skip that question, turn on **Settings** › **General** › **Automatically restore changes**. offidia still asks when the file
 has changed in the meantime, when it is linked to a cloud file, or when older drafts are left over.
 A draft is a safety net, not a save: clearing the browser's site data or using a private window removes it.
 If you open the file from a WebDAV server instead, any browser saves straight back to the server (see **WebDAV server saving** above).

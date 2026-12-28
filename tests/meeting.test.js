@@ -128,7 +128,8 @@ const json = (o, status = 200) => ({ status, headers: { ...cors, 'content-type':
   eq('deleted block: microphone off, recording kept', await recs(), 1)
 
   // ---- 설정 창 ----
-  await ev('openSttSettings(); 0'); await page.waitForSelector('.st-row[data-key="stt"]')
+  await ev('openSttSettings(); 0'); await page.waitForSelector('.st-inner[data-page="stt"] .st-row[data-key="stt"]')
+  eq('settings: opens the speech recognition page, not AI', await page.evaluate(() => document.querySelector('.st-item[aria-current="page"]').dataset.page), 'stt')
   ok((await page.locator('.st-row[data-key="stt-key"] input').inputValue()) === 'gsk_x', 'settings: saved values')
   await page.locator('.st-row[data-key="stt"] select').selectOption('local'); await page.fill('.st-row[data-key="stt-base"] input', 'localhost:9000')
   eq('settings: local server address is completed', (await page.evaluate(() => JSON.parse(localStorage.getItem('offidia:stt')))).local.base, 'http://localhost:9000/v1')

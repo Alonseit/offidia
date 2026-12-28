@@ -91,10 +91,10 @@ async function sttVerify(p) {
   } catch (e) { return { ok: false, msg: sttNetText(e, p) } }
 }
 
-// ---- 설정 창 › AI 의 음성 인식 구획 ----
+// ---- 설정 창 › 음성 인식 ----
 const sttLangName = (c) => { try { return new Intl.DisplayNames([UI_LOCALE], { type: 'language' }).of(c) || c } catch { return c } }
 function openSttSettings() {
-  const w = openSettings('ai')
+  const w = openSettings('stt')
   const row = document.querySelector('.st-row[data-key="stt"]')
   if (row) { row.scrollIntoView({ block: 'start' }); const f = row.querySelector('select'); if (f) f.focus({ preventScroll: true }) }
   return w
@@ -121,7 +121,7 @@ function sttSection(repaint) {
   void meetLeftAll().then((l) => { left.textContent = l.length ? tt('{n}개', { n: l.length }) : tt('없음'); manage.disabled = !l.length })
   const kw = 'stt speech transcribe whisper meeting 회의 녹음' // i18n-ignore
   return { name: tt('회의 녹음 · 음성 인식'), cls: 'stt-sec', rows: [
-    { key: 'stt', name: tt('음성 인식'), desc: h('span', null, id === 'openai' ? tt('위 OpenAI 키를 함께 씁니다.') + ' ' : null, state), kw,
+    { key: 'stt', name: tt('음성 인식'), desc: h('span', null, id === 'openai' ? tt('AI 프로바이더에 넣은 OpenAI 키를 함께 씁니다.') + ' ' : null, state), kw,
       ctl: [stSelect(id, STT_IDS.map((x) => [x, STT_PROVIDERS[x].name]), (v) => { put((n) => { n.active = v }); repaint() }, { label: tt('음성 인식') }), check] },
     id === 'local' && { key: 'stt-base', name: tt('서버 주소'), desc: tt('OpenAI 호환 /audio/transcriptions 를 받는 서버(whisper.cpp · faster-whisper 등)'), kw, ctl: field('base', 'text', tt('서버 주소'), 'http://localhost:8000/v1', 'ai-base') },
     id !== 'openai' && { key: 'stt-key', name: id === 'local' ? tt('API 키 (선택)') : tt('API 키'), kw,
