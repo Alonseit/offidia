@@ -37,6 +37,20 @@ function floatHasTextFocus() {
   if (a.classList.contains('menu-filter')) return true
   return !!a.closest('.menu, .dbpop, .texpop, .fmtbar, .lnk-edit')
 }
+/** On scroll, only touch devices keep a focused floater open (the keyboard scrolls the field into view).
+ *  With a mouse there is no on-screen keyboard, so scrolling the page dismisses popups as before. */
+const keepFloatOnScroll = () => touchFirst() && floatHasTextFocus()
+/** Where to attach a floater: the anchor's current box, or the last known one when a re-render replaced or hid the anchor. */
+function liveRect(anchor, last) {
+  if (!anchor || anchor.isConnected === false) return last || null // virtual anchors ({ getBoundingClientRect }) have no isConnected
+  const r = anchor.getBoundingClientRect()
+  return r.width || r.height || !last ? snapRect(r) : last
+}
+/** Layout box of a position:fixed floater. Unlike getBoundingClientRect it ignores the opening animation's scale. */
+function floatBox(el) {
+  const left = el.offsetLeft, top = el.offsetTop, width = el.offsetWidth, height = el.offsetHeight
+  return { left, top, width, height, right: left + width, bottom: top + height }
+}
 function syncViewCss() {
   const v = viewBox()
   const root = document.documentElement.style
@@ -45,7 +59,7 @@ function syncViewCss() {
   root.setProperty('--vvt', Math.round(v.top) + 'px')
   root.setProperty('--vvl', Math.round(v.left) + 'px')
 }
-/** Cap size and shift a position:fixed floater so it stays inside the visible viewport. */
+/** Cap size and shift a position:fixed floater so it stays inside the visible viewport. One that already fits is left alone. */
 function clampFloat(el) {
   if (!el || !el.isConnected) return
   const v = viewBox()
@@ -53,49 +67,44 @@ function clampFloat(el) {
   const maxW = Math.max(80, v.width - VIEW_PAD * 2)
   if (el.offsetHeight > maxH) el.style.maxHeight = maxH + 'px'
   if (el.offsetWidth > maxW) el.style.maxWidth = maxW + 'px'
-  const r = el.getBoundingClientRect()
+  const r = floatBox(el)
   let top = r.top, left = r.left
   if (r.bottom > v.bottom - VIEW_PAD) top = v.bottom - VIEW_PAD - r.height
   if (top < v.top + VIEW_PAD) top = v.top + VIEW_PAD
   if (r.right > v.right - VIEW_PAD) left = v.right - VIEW_PAD - r.width
   if (left < v.left + VIEW_PAD) left = v.left + VIEW_PAD
-  el.style.bottom = ''
-  el.style.top = Math.round(top) + 'px'
-  el.style.left = Math.round(left) + 'px'
+  if (top !== r.top) { el.style.bottom = ''; el.style.top = Math.round(top) + 'px' }
+  if (left !== r.left) el.style.left = Math.round(left) + 'px'
 }
 function menuAnchorRect() {
   if (typeof selMenu !== 'undefined' && selMenu && selMenu.s && selMenu.s.isConnected) return selMenu.s.getBoundingClientRect()
   if (typeof dtMenu !== 'undefined' && dtMenu && dtMenu.inp && dtMenu.inp.isConnected) return dtMenu.inp.getBoundingClientRect()
-  return menu && menu.rect
+  return menu && liveRect(menu.anchor, menu.rect)
 }
 function pinSelMenu() {
   if (typeof selMenu === 'undefined' || !selMenu || !menu || selMenu.m !== menu) return
   const el = menu.el, s = selMenu.s
   if (!el.querySelector('.menu-q') || !s || !s.isConnected) return
   const rect = s.getBoundingClientRect()
-  const v = viewBox()
   const bottom = (parseFloat(el.style.top) || el.offsetTop) + el.offsetHeight
   el.style.minWidth = el.offsetWidth + 'px'
   if ((parseFloat(el.style.top) || 0) < rect.top) {
     el.style.top = 'auto'
     el.style.bottom = Math.round(innerHeight - bottom) + 'px'
     // Keep the pinned box inside the visible viewport after the keyboard shrinks it.
-    const r = el.getBoundingClientRect()
-    if (r.bottom > v.bottom - VIEW_PAD || r.top < v.top + VIEW_PAD) clampFloat(el)
+    clampFloat(el)
   }
 }
 function placeBlockCmd() {
   if (typeof blockCmd === 'undefined' || !blockCmd || !blockCmd.input || !blockCmd.input.isConnected) return
   const input = blockCmd.input
   const v = viewBox()
-  const r = input.getBoundingClientRect()
-  const w = input.offsetWidth || 240
-  input.style.left = Math.round(Math.max(v.left + VIEW_PAD, Math.min(r.left, v.right - w - VIEW_PAD))) + 'px'
-  input.style.top = Math.round(Math.max(v.top + VIEW_PAD, Math.min(r.top, v.bottom - 48))) + 'px'
-  if (menu && menu.el) {
-    placePopup(menu.el, input.getBoundingClientRect())
-    clampFloat(menu.el)
-  }
+  const row = blockCmd.row && blockCmd.row.isConnected ? blockCmd.row.getBoundingClientRect() : null
+  if (row) { // same place openBlockCmd() picks: just under the block
+    input.style.left = popX(row, 248) + 'px'
+    input.style.top = Math.max(v.top + VIEW_PAD, Math.min(row.bottom + 4, v.bottom - 48)) + 'px'
+  } else clampFloat(input)
+  if (menu && menu.el) placePopup(menu.el, floatBox(input))
 }
 function repositionOpenFloats() {
   syncViewCss()
@@ -105,23 +114,23 @@ function repositionOpenFloats() {
     pinSelMenu()
     clampFloat(menu.el)
   }
-  if (typeof pop !== 'undefined' && pop && pop.el && pop.el.isConnected && pop.anchor) {
-    placePop(pop.el, pop.anchor.getBoundingClientRect())
-    clampFloat(pop.el)
+  if (typeof pop !== 'undefined' && pop && pop.el && pop.el.isConnected) {
+    const rect = liveRect(pop.anchor, pop.rect)
+    if (rect) { pop.rect = rect; placePop(pop.el, rect) }
   }
   if (typeof texPop !== 'undefined' && texPop && texPop.el && texPop.el.isConnected) {
-    const rect = texPop.anchor && texPop.anchor.isConnected ? texPop.anchor.getBoundingClientRect() : texPop.rect
-    if (rect) placePopup(texPop.el, rect)
-    clampFloat(texPop.el)
+    const rect = liveRect(texPop.anchor, texPop.rect)
+    if (rect) { texPop.rect = rect; placePopup(texPop.el, rect) }
   }
   placeBlockCmd()
   if (typeof fmtEl !== 'undefined' && fmtEl && fmtEl.isConnected) {
     if (typeof fmtLink !== 'undefined' && fmtLink) clampFloat(fmtEl)
     else if (typeof updateFmt === 'function') updateFmt()
   }
-  if (typeof LP !== 'undefined' && LP.edit && LP.edit.box && LP.edit.box.isConnected && LP.a && LP.a.isConnected) {
-    placeLinkPop(LP.edit.box, LP.a, LP.y)
-    clampFloat(LP.edit.box)
+  if (typeof LP !== 'undefined' && LP.edit && LP.edit.box && LP.edit.box.isConnected) {
+    const { box, a, dy } = LP.edit
+    if (a.isConnected) placeLinkPop(box, a, a.getBoundingClientRect().top + dy)
+    else clampFloat(box)
   }
 }
 /** Viewport changed because of the keyboard (or a similar visual shift): keep focused input dropdowns open. */

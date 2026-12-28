@@ -45,10 +45,12 @@ function popInit() {
  *  팝업 안의 항목으로 같은 자리에 다시 열면(켜고 끄는 항목 뒤 메뉴 다시 열기 등) 앞의 것을 잇는다. */
 function popOpened(el, rect) {
   const i = POP_OPENED.findIndex((o) => o.el === el)
-  if (i >= 0) POP_OPENED.splice(i, 1)
+  const was = i >= 0 ? POP_OPENED.splice(i, 1)[0] : null
   const r = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
   const e = popEnd
-  if (!e || !(r.width || r.height)) return
+  if (!(r.width || r.height)) return
+  if (was && !(e && popIn(r, e.x, e.y))) { POP_OPENED.push({ el, rect: r, layer: was.layer }); return } // 화면 키보드 등으로 자리만 다시 잡았다
+  if (!e) return
   let layer = e.layer
   if (!popIn(r, e.x, e.y)) { const prev = POP_OPENED.find((o) => !o.el.isConnected && popSame(o.rect, r)); if (!prev) return; layer = prev.layer }
   POP_OPENED.push({ el, rect: r, layer })
