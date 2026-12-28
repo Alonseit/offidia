@@ -310,6 +310,13 @@ export function i18nReport(srcDir) {
     for (const c of r.calls) { if (!keys.has(c.key)) keys.set(c.key, []); keys.get(c.key).push(`${f}:${c.line}`) }
     for (const l of r.loose) loose.push({ file: f, ...l })
   }
+  // mobile/viewer.js 도 renderer.tt() 로 앱 사전을 쓴다. 부른 원문만 키에 넣어 --sync 가 지우지 않게 한다.
+  const mobileViewer = path.join(path.dirname(srcDir), 'mobile', 'viewer.js')
+  if (fs.existsSync(mobileViewer)) {
+    const r = scanFile('mobile/viewer.js', fs.readFileSync(mobileViewer, 'utf8'))
+    errors.push(...r.errors)
+    for (const c of r.calls) { if (!keys.has(c.key)) keys.set(c.key, []); keys.get(c.key).push(`mobile/viewer.js:${c.line}`) }
+  }
   const catalogs = loadCatalogs(jsDir)
   const langs = {}
   for (const [lang, cat] of Object.entries(catalogs)) {

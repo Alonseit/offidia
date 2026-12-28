@@ -311,7 +311,7 @@ window.offidiaMobile = (() => {
     const record = state.documents.find(doc => doc.id === id)
     if (!record) return
     const { modal, tt } = renderer
-    const label = record.url ? 'WebDAV 연결 해제' : '기기에서 삭제'
+    const label = record.url ? 'WebDAV 연결 해제' : tt('기기에서 삭제')
     if (!await modal({ title: label, body: record.title,
       actions: [{ label: tt('취소') }, { label, value: true, danger: true }] })) return
     await run(async () => {
@@ -404,15 +404,16 @@ window.offidiaMobile = (() => {
       renderer.download(renderer.portable(shell, await renderer.parse('local.json', renderer.current().body), renderer.plugins()))
     },
     documentMenu() {
+      const { tt } = renderer
       const record = active()
       return [
-        { section: '기기 문서' },
+        { section: tt('기기 문서') },
         ...state.documents.map(doc => ({
           label: doc.title, icon: doc.url ? 'cloud' : 'file-text', checked: doc.id === state.active,
           action: () => showDocument(doc.id),
         })),
-        record && { label: '기기 목록의 이름 바꾸기…', icon: '✎', action: () => rename(record.id) },
-        record && !record.url && { label: '기기에서 삭제', icon: 'trash-2', action: () => remove(record.id) },
+        record && { label: tt('기기 목록의 이름 바꾸기…'), icon: '✎', action: () => rename(record.id) },
+        record && !record.url && { label: tt('기기에서 삭제'), icon: 'trash-2', action: () => remove(record.id) },
       ]
     },
     connectionMenu() {
