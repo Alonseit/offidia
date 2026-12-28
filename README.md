@@ -360,9 +360,21 @@ Each file carries its own document.
 
 ### On Android
 
-Install offidia from [Google Play](https://play.google.com/store/apps/details?id=tc.wo.limdh.offidia). The app bundles the editor and keeps your documents on the device;
-it can also open an offidia file or connect one on a WebDAV server. For a device without Google Play, each release also
-carries the app as `offidia.apk` ([download the latest](https://github.com/cr545l/offidia/releases/latest/download/offidia.apk)).
+Install offidia from [Google Play](https://play.google.com/store/apps/details?id=tc.wo.limdh.offidia). For a device without Google Play, each release also carries the app as `offidia.apk` ([download the latest](https://github.com/cr545l/offidia/releases/latest/download/offidia.apk)).
+
+<p align="center">
+  <img src="docs/media/mobile-light.png" alt="offidia on an Android phone in the light theme: the Getting started page, the Tasks board and the page tree in the sidebar" width="900"><br>
+  <img src="docs/media/mobile-dark.png" alt="offidia on an Android phone in the dark theme: the Getting started page, the Tasks board and the page tree in the sidebar" width="900">
+</p>
+
+The Android app bundles the editor and keeps your documents on the device, so your notebook works offline.
+Keep several documents in the app's library, open an `offidia.html` or JSON file from Android's file picker,
+or connect a document to a WebDAV server to sync it automatically. Reminders set on dates in your notes
+arrive as native Android notifications, even while the app is closed; tapping one opens its document, page
+and block. The app asks for notification permission the first time you set a reminder, and **Settings** ›
+**General** › **Notifications** turns them on or off. By default reminders can be a few minutes late; allow
+**Alarms & reminders** in Android settings to get them on time. A document you only opened from Dropbox or
+Google Drive, without a copy on the device, has no notifications.
 
 ## Updating
 
