@@ -577,9 +577,13 @@ function aiHistoryMenu(anchor) {
 function aiModelMenu(anchor) {
   const s = aiSettings(), cur = aiProvider()
   const items = [{ section: tt('프로바이더 · 모델') }]
-  for (const id of AI_IDS) {
+  for (const id of aiIds()) {
     const p = aiProvider(id)
     if (!p) continue
+    if (!aiModelOf(p)) { // 모델을 아직 고르지 않은 곳(로컬 · 직접 추가): 고르면 설정을 연다
+      items.push({ label: p.name, hint: tt('AI 프로바이더 설정에서 모델을 고르세요'), icon: 'triangle-alert', checked: cur && cur.id === id, action: () => { aiSaveSettings({ ...s, active: id }); aiPaintModel(); aiPaintAtts(); aiOpenSettings() } })
+      continue
+    }
     const t = aiToolSupport(id, aiModelOf(p)).tools, noImg = aiVisionSupport(id, aiModelOf(p)) === 'no'
     items.push({ label: `${p.name} · ${aiModelOf(p)}`, hint: (p.model ? tt('설정한 모델') : tt('기본 모델')) + ' · ' + AI_TOOLS_UI[t].short + (noImg ? ' · ' + tt('이미지 못 읽음') : ''), icon: t === 'no' || t === 'nochat' ? 'ban' : 'sparkles', checked: cur && cur.id === id,
       action: () => { aiSaveSettings({ ...s, active: id }); aiPaintModel(); aiPaintAtts(); if (!AC.chat || !AC.chat.messages.length) aiRender() } })

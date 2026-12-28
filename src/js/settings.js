@@ -130,17 +130,28 @@ function stReminders() {
 /** AI: 쓸 프로바이더를 고르고, 프로바이더마다 키 · 모델을 바로 넣는다. 칸은 창이 떠 있는 동안 그대로 두어(다시 그려도) 넣던 값 · 확인 결과가 남는다.
  *  고치면 곧바로 저장한다(aiSettingsPanel) */
 function stAi(st, repaint) {
-  const ai = st.ai || (st.ai = aiSettingsPanel())
+  const ai = st.ai || (st.ai = aiSettingsPanel(repaint))
   queueMicrotask(() => { if (ai.rows.some((r) => r.parts.cap.isConnected)) ai.wake() }) // 처음 보일 때 한 번: 받아 둔 모델 목록이 오래되었으면 다시 받는다
-  const active = stSelect(ai.active(), AI_IDS.map((id) => [id, AI_PROVIDERS[id].name]), (v) => ai.setActive(v), { label: tt('기본 프로바이더') })
+  const active = stSelect(ai.active(), ai.rows.map((r) => [r.id, r.title()]), (v) => ai.setActive(v), { label: tt('기본 프로바이더') })
   active.classList.add('ai-active')
   ai.bindSelect(active)
   return [
     { name: tt('프로바이더'), rows: [
-      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter trustedrouter ollama lm studio opencode', ctl: active },
+      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter ollama lm studio opencode', ctl: active },
+      { key: 'ai-add', name: tt('OpenAI 호환 서비스'), desc: tt('OpenAI 호환 API(Chat Completions)를 쓰는 다른 서비스를 주소와 키로 추가합니다. 대화와 페이지 내용이 그 주소로 전송되니 믿을 수 있는 곳만 추가하세요.'), kw: 'custom provider add openai compatible api router', ctl: ai.addBtn },
     ] },
     ...ai.rows.map((r) => {
-      const P = AI_PROVIDERS[r.id], x = r.parts, kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')
+      const x = r.parts
+      if (aiIsCustom(r.id)) {
+        const kw = 'ai custom provider openai compatible'
+        return { name: r.title(), titleEl: x.titleEl, cls: 'ai-prov ai-custom', data: { provider: r.id }, end: [x.clear], rows: [
+          { key: `ai-${r.id}-name`, name: tt('이름'), kw: kw + ' name', ctl: x.name },
+          { key: `ai-${r.id}-base`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
+          { key: `ai-${r.id}-key`, name: tt('API 키'), kw: kw + ' api key', ctl: x.keyBox },
+          { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
+        ] }
+      }
+      const P = AI_PROVIDERS[r.id], kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')
       return { name: P.name, cls: 'ai-prov', data: { provider: r.id }, end: [x.head, x.clear], rows: [
         P.local && { key: `ai-${r.id}-base`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
         { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },

@@ -3,7 +3,7 @@
 // · 맥락: 지금 페이지(페이지를 옮기면 따라간다 · 뺄 수 있다)와 @로 더한 페이지. 보낼 때 그 페이지들을 Markdown으로 바꿔
 //   시스템 메시지에 싣는다. 페이지 내용은 자료일 뿐 지시가 아니라고 못 박는다(글 속에 숨은 지시를 따르지 않게).
 // · 요청: OpenAI는 Responses API(POST {base}/responses, store: false — 생각 항목은 암호화된 채 받아 같은 질문의 다음 단계에 돌려준다),
-//   OpenRouter · TrustedRouter와 로컬 모델(Ollama · LM Studio …)은 Chat Completions(POST {base}/chat/completions — OpenRouter는 reasoning_details를 같은 식으로 돌려준다).
+//   OpenRouter와 로컬 모델(Ollama · LM Studio …), 직접 추가한 OpenAI 호환 서비스는 Chat Completions(POST {base}/chat/completions — OpenRouter와 직접 추가한 서비스는 reasoning_details를 같은 식으로 돌려준다).
 //   Anthropic(Claude)은 Messages API(POST {base}/messages — 생각 블록은 서명된 채 받아 같은 질문의 다음 단계에 그대로 돌려준다).
 //   OpenCode는 서버가 에이전트 루프를 돌아 따로 부른다(ai-opencode.js).
 //   나머지는 모두 stream: true(SSE), tools(함수 호출). 로컬은 문맥이 모자라기 쉬워 넘친 것을 알아내 안내한다(aiCtxText · aiLocalCut).
@@ -14,7 +14,7 @@
 //         | { role: 'assistant', content, at, model?, error?, stopped?, note?, tool_calls?: [{ id, type, function: { name, arguments } }] }
 //         | { role: 'tool', tool_call_id, name, content(모델에 돌려준 JSON), status, summary, detail?, page?, feedback? }
 const AI_UI_KEY = 'offidia:ai-chat-ui' // { mode: 'float'|'side', w }
-const AI_DEFAULT_MODEL = { openai: 'gpt-5-mini', openrouter: 'openrouter/auto', trustedrouter: 'trustedrouter/auto', anthropic: 'claude-opus-5-5' } // 설정에서 모델을 비워 두었을 때
+const AI_DEFAULT_MODEL = { openai: 'gpt-5-mini', openrouter: 'openrouter/auto', anthropic: 'claude-opus-5-5' } // 설정에서 모델을 비워 두었을 때
 const AI_MAX_CHATS = 30
 const AI_PAGE_CHARS = 40000, AI_CTX_CHARS = 120000 // 페이지 하나 · 맥락 전체의 글자 상한(넘으면 앞부분만)
 const AI_HISTORY = 40 // 함께 보내는 지난 메시지 수(지금 질문의 단계들은 이보다 많아도 모두 보낸다)
@@ -58,9 +58,9 @@ function aiApiMessages(list, { reasoning = '' } = {}) {
     const calls = aiCleanCalls(m.tool_calls)
     if (!calls.length && (m.error || !m.content)) return
     // 이번 질문 안의 도구 호출에는 받은 생각을 그대로 돌려준다(Gemini 생각 서명 · 생각하는 모델의 도구 이어 쓰기).
-    // OpenRouter: reasoning_details 필드. OpenAI(Responses): 받은 항목들(_items — 보내기 전에 Responses 입력으로 바꾼다)
+    // OpenRouter · 직접 추가한 서비스: reasoning_details 필드(보내 온 서비스에만 있다). OpenAI(Responses): 받은 항목들(_items — 보내기 전에 Responses 입력으로 바꾼다)
     const turn = i > lastUser && calls.length
-    const rd = turn && reasoning === 'openrouter' && Array.isArray(m.reasoning_details) && m.reasoning_details.length ? { reasoning_details: m.reasoning_details }
+    const rd = turn && (reasoning === 'openrouter' || aiIsCustom(reasoning)) && Array.isArray(m.reasoning_details) && m.reasoning_details.length ? { reasoning_details: m.reasoning_details }
       : turn && (reasoning === 'openai' || reasoning === 'anthropic') && Array.isArray(m.resp_items) && m.resp_items.length ? { _items: m.resp_items } : null
     out.push({ role: 'assistant', content: m.content || null, ...(calls.length ? { tool_calls: calls } : null), ...rd })
     const results = []
@@ -163,7 +163,7 @@ async function aiChatStream1(p, model, messages, opts) {
   }
   return aiCompletionsStream(p, model, messages.map(({ _items, _aux, ...m }) => m), opts)
 }
-/** Chat Completions 한 번(OpenRouter · TrustedRouter · 로컬 모델, 그리고 Responses API를 받지 않는 OpenAI 모델) */
+/** Chat Completions 한 번(OpenRouter · 로컬 모델 · 직접 추가한 서비스, 그리고 Responses API를 받지 않는 OpenAI 모델) */
 async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools = null }) {
   const local = aiIsLocal(p.id)
   // 로컬은 쓴 토큰 수(usage)를 받아 문맥이 잘렸는지 본다. 받지 않는 서버면 빼고 다시 보낸다
@@ -186,7 +186,7 @@ async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools 
     }
   } catch (e) {
     if (e && (e.name === 'AbortError' || 'status' in e)) throw e
-    throw aiFail(aiNetText(e, local))
+    throw aiFail(aiNetText(e, local || (aiIsCustom(p.id) && p.id)))
   }
   let text = ''
   const calls = []

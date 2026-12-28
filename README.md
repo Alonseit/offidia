@@ -206,12 +206,28 @@ undo history, so **Ctrl+Z** takes it back.
 
 The chat starts with the current page; add other pages with `@`. Attach images with the paperclip button, or paste
 or drop them into the chat; the AI can also look at the images in your pages (screenshots, diagrams, scanned text)
-when a question needs them. It uses your own OpenAI, Anthropic (Claude), OpenRouter or TrustedRouter API key, a local model
-server such as Ollama or LM Studio, or an [OpenCode](https://opencode.ai) server (Settings › **AI** › **AI provider**). The key, the chat history and attached
+when a question needs them. It uses your own OpenAI, Anthropic (Claude), or OpenRouter API key, any other
+[OpenAI-compatible service](#use-another-openai-compatible-service), a local model server such as Ollama or LM Studio, or an
+[OpenCode](https://opencode.ai) server (Settings › **AI** › **AI provider**). The key, the chat history and attached
 images stay in your browser and are never written into the file. A local server keeps everything on your computer
 and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and
 give the model a context length of 32k tokens or more. To use images with a local server, pick a model that reads
 images (a vision model).
+
+#### Use another OpenAI-compatible service
+
+Any service or gateway with an OpenAI-compatible Chat Completions API works without a change to Offidia:
+
+1. Open Settings › **AI** and press **Add provider**.
+2. Enter a name, the server address (the base URL, such as `https://api.example.com/v1`) and your API key.
+3. Press **Test connection** to get the model list, then choose a model. If the service has no list, type the model name.
+4. Press **Check now** under the model. It sends one short request, which checks the key and whether the model can use tools.
+
+You can add as many as you like and switch between them in the chat's model menu. The service must allow calls from a
+browser (CORS), including from a page opened as a file (origin `null`). Your chats and page content are sent to the address
+you enter, so add only services you trust. The key stays in your browser, like the other keys.
+
+#### Use OpenCode
 
 To chat through OpenCode with the models you have connected there, start its server and enter the address and password
 under **OpenCode**:
@@ -469,6 +485,7 @@ tools/
   release-notes.mjs  release notes: from commit subjects, or written by OpenAI in GitHub Actions
 docs/
   plugins.md    the plugin API
+CONTRIBUTING.md  what to know before opening a pull request, such as when a new AI provider is accepted
 mobile/         the Android app (Capacitor) that bundles the editor; see mobile/README.md
 ```
 

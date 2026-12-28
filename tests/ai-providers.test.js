@@ -1,10 +1,9 @@
-// AI 프로바이더 설정: 설정 창 › AI 에 칸이 바로 있다(따로 뜨는 대화상자 없음). OpenAI · OpenRouter · TrustedRouter 키와 기본 모델을 고치면 곧바로
-// 이 브라우저(localStorage)에만 저장하고 문서 · 저장 파일에는 넣지 않는다(로컬 모델 칸은 ai-local.test.js, Anthropic은 ai-anthropic.test.js).
+// AI 프로바이더 설정: 설정 창 › AI 에 칸이 바로 있다(따로 뜨는 대화상자 없음). OpenAI · OpenRouter 키와 기본 모델을 고치면 곧바로
+// 이 브라우저(localStorage)에만 저장하고 문서 · 저장 파일에는 넣지 않는다(로컬 모델 칸은 ai-local.test.js, Anthropic은 ai-anthropic.test.js, 직접 추가하는 곳은 ai-custom.test.js).
 // 연결 확인은 프로바이더 주소를 가로채 가짜 응답으로 본다(네트워크를 쓰지 않는다).
 const H = require('./lib/harness'), { ok, eq } = H
 const OPENAI_KEY = 'sk-test-openai-1234567890abcd'
 const OR_KEY = 'sk-or-v1-test-openrouter-wxyz'
-const TR_KEY = 'sk-tr-v1-test-trustedrouter-wxyz'
 const LS = 'offidia:ai-providers'
 ;(async () => {
   // 일부러 돌려준 401 응답은 브라우저가 콘솔 오류로 찍는다
@@ -17,7 +16,7 @@ const LS = 'offidia:ai-providers'
   const seen = [] // [{ url, method, auth }]
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
   const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  await page.route(/^https:\/\/(api\.openai\.com|openrouter\.ai|api\.trustedrouter\.com)\//, (route) => {
+  await page.route(/^https:\/\/(api\.openai\.com|openrouter\.ai)\//, (route) => {
     const req = route.request(), url = req.url()
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     const auth = req.headers().authorization || ''
@@ -31,14 +30,6 @@ const LS = 'offidia:ai-providers'
       return json(route, 200, { data: { label: 'sk-or-v1-tes...xyz', usage: 1.5, limit: 10, limit_remaining: 8.5, is_free_tier: false } })
     }
     if (url === 'https://openrouter.ai/api/v1/models') return json(route, 200, { data: [{ id: 'openai/gpt-x' }, { id: 'anthropic/claude-x' }] })
-    if (url === 'https://api.trustedrouter.com/v1/key') {
-      if (auth !== 'Bearer ' + TR_KEY) return json(route, 401, { error: { code: 401, message: 'Invalid API key' } })
-      return json(route, 200, { data: { usage: 1.5, limit: 10, limit_remaining: 8.5 } })
-    }
-    if (url === 'https://api.trustedrouter.com/v1/models?output_modalities=text') return json(route, 200, { data: [
-      { id: 'trustedrouter/auto', architecture: { input_modalities: ['text', 'image'], output_modalities: ['text'] }, supported_parameters: ['tools', 'tool_choice', 'max_tokens'] },
-      { id: 'acme/text-only', architecture: { input_modalities: ['text'], output_modalities: ['text'] }, supported_parameters: ['max_tokens'] },
-    ] })
     return json(route, 404, { error: { message: 'not found' } })
   })
 
@@ -61,18 +52,18 @@ const LS = 'offidia:ai-providers'
   ok(/AI 프로바이더/.test(item) && /키를 넣지 않음/.test(item), 'settings: AI 프로바이더 row shows "no key"', item)
   eq('settings: AI page uses the sparkles icon', await page.evaluate(() => document.querySelector('.st-item[data-page="ai"] svg')?.dataset.icon), 'sparkles')
   ok((await n('.modal')) === 1 && (await n('.modal.ai-modal')) === 0, 'inline: no separate dialog')
-  eq('inline: provider sections (cloud four + local + opencode)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'trustedrouter', 'anthropic', 'local', 'opencode'])
+  eq('inline: provider sections (cloud three + local + opencode)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'anthropic', 'local', 'opencode'])
   eq('inline: rows', await page.evaluate(() => [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)),
-    ['ai', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-trustedrouter-key', 'ai-trustedrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'ai-opencode-base', 'ai-opencode-key', 'ai-opencode-model'])
+    ['ai', 'ai-add', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'ai-opencode-base', 'ai-opencode-key', 'ai-opencode-model'])
   await page.click('.st-item[data-page="stt"]')
   eq('inline: speech recognition has its own page', await page.evaluate(() => [document.querySelector('.st-main .st-title').textContent, [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)]),
     ['음성 인식', ['stt', 'stt-model', 'stt-lang', 'stt-keep', 'stt-left']])
   await openSettingsAi()
-  eq('inline: default provider choices', await page.evaluate(() => [...document.querySelectorAll('.st-row[data-key="ai"] select.ai-active option')].map((o) => o.value)), ['openai', 'openrouter', 'trustedrouter', 'anthropic', 'local', 'opencode'])
-  eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password', 'password', 'password'])
+  eq('inline: default provider choices', await page.evaluate(() => [...document.querySelectorAll('.st-row[data-key="ai"] select.ai-active option')].map((o) => o.value)), ['openai', 'openrouter', 'anthropic', 'local', 'opencode'])
+  eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password', 'password'])
   ok(await page.evaluate(() => [...document.querySelectorAll('.ai-verify')].every((b) => b.disabled)), 'inline: verify is disabled without a key')
   const links = await page.evaluate(() => [...document.querySelectorAll('.ai-link')].map((a) => [a.href, a.target, a.rel]))
-  ok(links.length === 4 && links.every(([href, t, rel]) => /^https:\/\//.test(href) && t === '_blank' && /noopener/.test(rel) && !href.includes('?')), 'inline: key pages open in a new tab with noopener and no tracking parameters', links)
+  ok(links.length === 3 && links.every(([href, t, rel]) => /^https:\/\//.test(href) && t === '_blank' && /noopener/.test(rel) && !href.includes('?')), 'inline: key pages open in a new tab with noopener and no tracking parameters', links)
   ok(/공용 컴퓨터/.test(await page.locator('.st-main .st-foot').textContent()), 'inline: storage note under the sections')
   await page.screenshot({ path: H.tmp('shot-ai-empty.png') })
 
@@ -110,24 +101,6 @@ const LS = 'offidia:ai-providers'
   ok(!seen.some((r) => r.url.endsWith('/api/v1/models') && r.auth), 'verify openrouter: public model list is fetched without the key', seen.filter((r) => r.url.endsWith('/models')))
   ok(seen.every((r) => (r.auth.includes(OPENAI_KEY) ? r.url.startsWith('https://api.openai.com/') : true) && (r.auth.includes(OR_KEY) ? r.url.startsWith('https://openrouter.ai/') : true)), 'verify: each key goes only to its own provider', seen)
 
-  // 연결 확인: TrustedRouter — /key 로 확인한다
-  await page.fill(`${sec('openai')} .ai-key`, TR_KEY)
-  ok(/TrustedRouter 키처럼/.test(await msg('openai')), 'warn: TrustedRouter-looking key in the OpenAI field', await msg('openai'))
-  await page.fill(`${sec('openai')} .ai-key`, OPENAI_KEY)
-  await page.fill(`${sec('trustedrouter')} .ai-key`, 'sk-tr-wrong')
-  await page.click(`${sec('trustedrouter')} .ai-verify`)
-  await waitMsg('trustedrouter', /연결됨|HTTP|맞지|연결하지/)
-  ok(/키가 맞지 않거나/.test(await msg('trustedrouter')), 'verify trustedrouter: 401 shows an error', await msg('trustedrouter'))
-  await page.fill(`${sec('trustedrouter')} .ai-key`, TR_KEY)
-  await page.click(`${sec('trustedrouter')} .ai-verify`)
-  await waitMsg('trustedrouter', /연결됨|HTTP|맞지|연결하지/)
-  ok(/연결됨 · 남은 한도 \$8\.5 · 모델 2개/.test(await msg('trustedrouter')), 'verify trustedrouter: success with remaining limit and models', await msg('trustedrouter'))
-  eq('verify trustedrouter: datalist filled (sorted)', await page.evaluate(() => [...document.querySelectorAll('#ai-models-trustedrouter option')].map((o) => o.value)), ['acme/text-only', 'trustedrouter/auto'])
-  eq('trustedrouter list: tools and images from the model list', await ev("[aiToolSupport('trustedrouter', 'trustedrouter/auto').tools, aiToolSupport('trustedrouter', 'acme/text-only').tools, aiVisionSupport('trustedrouter', 'acme/text-only')]"), ['yes', 'no', 'no'])
-  eq('aiHeaders(): nothing but the key for TrustedRouter', await ev("aiHeaders(aiProvider('trustedrouter'))"), { Authorization: 'Bearer ' + TR_KEY, 'Content-Type': 'application/json' })
-  ok(seen.every((r) => (r.url.startsWith('https://api.trustedrouter.com/') ? /^(Bearer sk-tr-.*)?$/.test(r.auth) : !r.auth.includes('sk-tr-'))), 'verify: TrustedRouter gets its own key and nobody else does', seen)
-  await page.click(`${sec('trustedrouter')} .ai-clear`)
-
   // 기본 프로바이더 고르기 · 모델: 곧바로 저장되고 줄 설명이 바뀐다
   await page.fill(`${sec('openrouter')} .ai-model`, 'anthropic/claude-x')
   await page.selectOption('.ai-active', 'openrouter')
@@ -155,7 +128,7 @@ const LS = 'offidia:ai-providers'
   await closeSettings()
   await openSettingsAi()
   ok(/OpenRouter 사용 중/.test(await aiRow()), 'reopen: row shows the active provider')
-  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, ''], ['', ''], ['', ''], ['', ''], ['', '']])
+  eq('reopen: saved values restored', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((s) => [s.querySelector('.ai-key').value, s.querySelector('.ai-model').value])), [[OPENAI_KEY, 'gpt-a'], [OR_KEY, ''], ['', ''], ['', ''], ['', '']])
   eq('reopen: active provider restored', await page.inputValue('.ai-active'), 'openrouter')
   ok(/저장된 키 …abcd/.test(await state('openai')), 'reopen: state shows the saved key tail')
 
@@ -192,14 +165,14 @@ const LS = 'offidia:ai-providers'
 
   // 망가진 저장 값도 견딘다
   await page.evaluate((k) => localStorage.setItem(k, '{"active":"nope","openai":{"key":42},"openrouter":"x"}'), LS)
-  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' }, trustedrouter: { key: '', model: '' }, anthropic: { key: '', model: '' }, local: { key: '', model: '', base: '' }, opencode: { key: '', model: '', base: '' } })
+  eq('robust: malformed storage reads as empty', await ev('aiSettings()'), { active: '', openai: { key: '', model: '' }, openrouter: { key: '', model: '' }, anthropic: { key: '', model: '' }, local: { key: '', model: '', base: '' }, opencode: { key: '', model: '', base: '' } })
   await page.evaluate((k) => localStorage.removeItem(k), LS)
 
   // 보기 모드에서도 고친다(이 브라우저 설정)
   await page.evaluate(() => window.offidia.setMode('view'))
   await page.waitForSelector('body:not(.editing)')
   await openSettingsAi()
-  ok((await n('.ai-prov')) === 6 && !(await page.evaluate(() => document.querySelector('.ai-prov .ai-key').disabled)), 'view mode: fields are there and editable')
+  ok((await n('.ai-prov')) === 5 && !(await page.evaluate(() => document.querySelector('.ai-prov .ai-key').disabled)), 'view mode: fields are there and editable')
   await closeSettings()
   ok(!errs.length, 'no console errors (light)', errs.slice(0, 5))
 
