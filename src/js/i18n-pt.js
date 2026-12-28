@@ -962,6 +962,10 @@ I18N.pt = {
   '잠긴 페이지입니다': 'Esta página está bloqueada',
   '(생략: 맥락이 너무 깁니다)': '(omitido: o contexto é longo demais)',
 
+  // ai-opencode.js
+  '{tool} 실패': '{tool}: falhou',
+  '스킬 불러오기': 'Carregar habilidade',
+
   // ai-agent.js
   '{block} 안': 'dentro de {block}',
   '{block} 뒤': 'depois de {block}',
@@ -1021,7 +1025,6 @@ I18N.pt = {
   '페이지를 휴지통으로': 'Mover página para a lixeira',
   '하위 페이지 {n}개 포함': { one: 'incluindo {n} subpágina', other: 'incluindo {n} subpáginas' },
   '{page}을(를) 휴지통으로 옮김': '{page} foi movida para a lixeira',
-  '{tool} 실패': '{tool}: falhou',
   '도구': 'Ferramenta',
 
   // ai-chat-panel.js
@@ -1079,6 +1082,7 @@ I18N.pt = {
   '거부함': 'Negado',
   '건너뜀': 'Ignorado',
   '중단됨': 'Interrompido',
+  '스킬 불러오기 허용 요청': 'Pedido de permissão para habilidade',
   '플러그인 도구 실행 허용 요청': 'Pedido de permissão para ferramenta de plugin',
   'MCP 도구 실행 허용 요청': 'Pedido de permissão para ferramenta MCP',
   'AI 편집 허용 요청': 'Pedido de permissão para edição pela IA',
@@ -1088,6 +1092,7 @@ I18N.pt = {
   '바뀐 뒤': 'Depois',
   '요청 인자': 'Argumentos',
   '넣을 내용': 'A adicionar',
+  'AI가 OpenCode의 스킬을 불러와 그 지시를 따르려고 합니다. 허용할까요?': 'A IA quer carregar uma habilidade do OpenCode e seguir suas instruções. Permitir?',
   'AI가 플러그인 도구를 실행하려고 합니다. 허용할까요?': 'A IA quer executar uma ferramenta de plugin. Permitir?',
   '외부 MCP 서버로 이 요청을 보내려고 합니다. 허용할까요?': 'A IA quer enviar esta solicitação a um servidor MCP externo. Permitir?',
   'AI가 문서를 바꾸려고 합니다. 허용할까요?': 'A IA quer alterar o documento. Permitir?',
@@ -1098,6 +1103,7 @@ I18N.pt = {
   '이 대화에서는 더 묻지 않고 바꿉니다': 'Faz alterações neste chat sem perguntar de novo',
   '거부': 'Negar',
   '거부하고 멈춤 (Esc)': 'Negar e parar (Esc)',
+  '이 스킬은 이 대화에서 다시 묻지 않습니다. 외부 도구와 문서 편집에는 각각의 권한이 그대로 적용됩니다. 다르게 하려면 아래에 적어 보내세요.': 'Esta habilidade não será perguntada de novo nesta conversa. Ferramentas externas e alterações seguem suas próprias permissões. Para fazer diferente, escreva abaixo e envie.',
   '문서를 바꾼 것은 Ctrl+Z로 되돌릴 수 있지만, 플러그인이 바깥에 한 일은 되돌리지 못할 수 있습니다. 다르게 하려면 아래에 적어 보내세요.': 'As alterações no documento podem ser desfeitas com Ctrl+Z, mas o que o plugin faz em outros lugares talvez não. Para fazer diferente, escreva abaixo.',
   '이 요청은 이 파일 밖의 서버에서 실행되며 Ctrl+Z로 되돌릴 수 없습니다. 다르게 하려면 아래에 적어 보내세요.': 'Esta solicitação é executada em um servidor fora deste arquivo e não pode ser desfeita com Ctrl+Z. Para mudá-la, escreva abaixo e envie.',
   '바꾼 것은 Ctrl+Z로 되돌릴 수 있습니다. 다르게 하려면 아래에 적어 보내세요.': 'Você pode desfazer as alterações com Ctrl+Z. Para fazer diferente, escreva abaixo o que você quer e envie.',

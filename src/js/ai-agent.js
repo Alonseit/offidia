@@ -751,6 +751,8 @@ const aiResultText = (r) => { const s = JSON.stringify(r); return s.length > AI_
 async function aiExecTool(call, { chat, perm, ask, signal = null }) {
   const name = str(call && call.function && call.function.name), def = aiAgentToolDef(name)
   const fail = (msg) => ({ status: 'error', result: { ok: false, error: msg }, summary: tt('{tool} 실패', { tool: def ? def.label : name || tt('도구') }), detail: msg })
+  const oc = aiOcAsked(call && call.id) // OpenCode에 설정한 MCP 서버의 도구: OpenCode가 실행한다(ai-opencode.js)
+  if (oc) return aiOcExec(oc, { chat, perm, ask })
   if (!def) return fail(`Unknown tool ${JSON.stringify(name)}.`)
   let args = {}
   const raw = str(call.function.arguments).trim()

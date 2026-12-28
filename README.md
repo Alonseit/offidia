@@ -206,12 +206,29 @@ undo history, so **Ctrl+Z** takes it back.
 
 The chat starts with the current page; add other pages with `@`. Attach images with the paperclip button, or paste
 or drop them into the chat; the AI can also look at the images in your pages (screenshots, diagrams, scanned text)
-when a question needs them. It uses your own OpenAI, Anthropic (Claude) or OpenRouter API key, or a local model
-server such as Ollama or LM Studio (Settings › **AI** › **AI provider**). The key, the chat history and attached
+when a question needs them. It uses your own OpenAI, Anthropic (Claude) or OpenRouter API key, a local model
+server such as Ollama or LM Studio, or an [OpenCode](https://opencode.ai) server (Settings › **AI** › **AI provider**). The key, the chat history and attached
 images stay in your browser and are never written into the file. A local server keeps everything on your computer
 and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and
 give the model a context length of 32k tokens or more. To use images with a local server, pick a model that reads
 images (a vision model).
+
+To chat through OpenCode with the models you have connected there, start its server and enter the address and password
+under **OpenCode**:
+
+```bash
+OPENCODE_PASSWORD=<password> opencode serve --port 4096 --cors null
+```
+
+`--cors null` is for a page opened as a file; for a hosted page use its origin (such as `--cors https://example.com`),
+and leave the option out for a page on `localhost`. Each question runs in a temporary OpenCode session that can use
+Offidia's tools and the MCP servers and skills set up in OpenCode, and is deleted afterwards. OpenCode runs the MCP tools,
+and an approval card in Offidia asks before each call unless you allow them all for that chat. A skill asks the first time
+it loads in a chat. A tool or skill saved as always allowed in OpenCode is blocked here, because OpenCode would use it
+without asking. OpenCode's own shell and file tools are turned off, so a skill that runs commands or reads other files
+works only in part. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
+folder if you do not want them. Tested with OpenCode 2.6.7; attaching the tools relies on an API that OpenCode marks as
+experimental.
 
 To use tools from an MCP server (Streamable HTTP), open Settings › **MCP** (or the chat's model menu › **MCP servers…**),
 add a server with its URL and an optional Bearer token, test the connection and pick the tools to enable. Changes are
