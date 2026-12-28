@@ -11,7 +11,7 @@ const AI_KEY = 'offidia:ai-providers'
 const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
-  trustedrouter: { name: 'TrustedRouter', base: 'https://api.trustedrouter.com/v1', keyUrl: 'https://trustedrouter.com/console/api-keys?utm_source=offidia', keyHint: 'sk-tr-…' },
+  trustedrouter: { name: 'TrustedRouter', base: 'https://api.trustedrouter.com/v1', keyUrl: 'https://trustedrouter.com/console/api-keys', keyHint: 'sk-tr-…' },
   anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://platform.claude.com/settings/keys', keyHint: 'sk-ant-…' },
   local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '', path: '/v1', presets: [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }] },
   opencode: { name: 'OpenCode', base: '', local: true, keyHint: 'OPENCODE_PASSWORD', path: '', presets: [{ name: 'opencode serve', base: 'http://localhost:4096' }] },
@@ -77,13 +77,12 @@ function aiProvider(id) {
   return null
 }
 /** 프로바이더 요청 머리글(키가 없으면 Authorization은 뺀다 — 로컬 서버). Anthropic은 x-api-key와 버전 머리글을 쓰고,
- *  브라우저에서 바로 부르려면 anthropic-dangerous-direct-browser-access를 붙여야 CORS를 열어 준다(키는 사용자 자신의 것).
- *  TrustedRouter에는 앱 이름(X-Title)을 붙인다 */
+ *  브라우저에서 바로 부르려면 anthropic-dangerous-direct-browser-access를 붙여야 CORS를 열어 준다(키는 사용자 자신의 것) */
 function aiHeaders(p, json = true) {
   if (p.id === 'opencode') return { ...(p.key ? { Authorization: 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode('opencode:' + p.key))) } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
   if (p.id === 'anthropic') return { ...(p.key ? { 'x-api-key': p.key } : null), 'anthropic-version': AI_ANTHROPIC_VERSION,
     'anthropic-dangerous-direct-browser-access': 'true', ...(json ? { 'Content-Type': 'application/json' } : null) }
-  return { ...(p.key ? { Authorization: 'Bearer ' + p.key } : null), ...(p.id === 'trustedrouter' ? { 'X-Title': 'Offidia' } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
+  return { ...(p.key ? { Authorization: 'Bearer ' + p.key } : null), ...(json ? { 'Content-Type': 'application/json' } : null) }
 }
 /** 키 끝 네 자리만 보인다 */
 const aiMask = (key) => (key ? '…' + key.slice(-4) : '')

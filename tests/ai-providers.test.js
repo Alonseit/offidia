@@ -14,14 +14,14 @@ const LS = 'offidia:ai-providers'
   const n = (sel) => page.locator(sel).count()
 
   // ---- 가짜 프로바이더 ----
-  const seen = [] // [{ url, method, auth, title }]
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-title', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
+  const seen = [] // [{ url, method, auth }]
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
   const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   await page.route(/^https:\/\/(api\.openai\.com|openrouter\.ai|api\.trustedrouter\.com)\//, (route) => {
     const req = route.request(), url = req.url()
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     const auth = req.headers().authorization || ''
-    seen.push({ url, method: req.method(), auth, title: req.headers()['x-title'] || '' })
+    seen.push({ url, method: req.method(), auth })
     if (url === 'https://api.openai.com/v1/models') {
       if (auth !== 'Bearer ' + OPENAI_KEY) return json(route, 401, { error: { message: 'Incorrect API key provided' } })
       return json(route, 200, { object: 'list', data: [{ id: 'gpt-b', object: 'model' }, { id: 'gpt-a', object: 'model' }, { id: 'text-embed', object: 'model' }] })
@@ -72,7 +72,7 @@ const LS = 'offidia:ai-providers'
   eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password', 'password', 'password'])
   ok(await page.evaluate(() => [...document.querySelectorAll('.ai-verify')].every((b) => b.disabled)), 'inline: verify is disabled without a key')
   const links = await page.evaluate(() => [...document.querySelectorAll('.ai-link')].map((a) => [a.href, a.target, a.rel]))
-  ok(links.length === 4 && links.every(([href, t, rel]) => /^https:\/\//.test(href) && t === '_blank' && /noopener/.test(rel)), 'inline: key pages open in a new tab with noopener', links)
+  ok(links.length === 4 && links.every(([href, t, rel]) => /^https:\/\//.test(href) && t === '_blank' && /noopener/.test(rel) && !href.includes('?')), 'inline: key pages open in a new tab with noopener and no tracking parameters', links)
   ok(/공용 컴퓨터/.test(await page.locator('.st-main .st-foot').textContent()), 'inline: storage note under the sections')
   await page.screenshot({ path: H.tmp('shot-ai-empty.png') })
 
@@ -110,7 +110,7 @@ const LS = 'offidia:ai-providers'
   ok(!seen.some((r) => r.url.endsWith('/api/v1/models') && r.auth), 'verify openrouter: public model list is fetched without the key', seen.filter((r) => r.url.endsWith('/models')))
   ok(seen.every((r) => (r.auth.includes(OPENAI_KEY) ? r.url.startsWith('https://api.openai.com/') : true) && (r.auth.includes(OR_KEY) ? r.url.startsWith('https://openrouter.ai/') : true)), 'verify: each key goes only to its own provider', seen)
 
-  // 연결 확인: TrustedRouter — /key 로 확인하고, 앱 이름(X-Title)은 여기에만 보낸다
+  // 연결 확인: TrustedRouter — /key 로 확인한다
   await page.fill(`${sec('openai')} .ai-key`, TR_KEY)
   ok(/TrustedRouter 키처럼/.test(await msg('openai')), 'warn: TrustedRouter-looking key in the OpenAI field', await msg('openai'))
   await page.fill(`${sec('openai')} .ai-key`, OPENAI_KEY)
@@ -124,8 +124,7 @@ const LS = 'offidia:ai-providers'
   ok(/연결됨 · 남은 한도 \$8\.5 · 모델 2개/.test(await msg('trustedrouter')), 'verify trustedrouter: success with remaining limit and models', await msg('trustedrouter'))
   eq('verify trustedrouter: datalist filled (sorted)', await page.evaluate(() => [...document.querySelectorAll('#ai-models-trustedrouter option')].map((o) => o.value)), ['acme/text-only', 'trustedrouter/auto'])
   eq('trustedrouter list: tools and images from the model list', await ev("[aiToolSupport('trustedrouter', 'trustedrouter/auto').tools, aiToolSupport('trustedrouter', 'acme/text-only').tools, aiVisionSupport('trustedrouter', 'acme/text-only')]"), ['yes', 'no', 'no'])
-  eq('aiHeaders(): app title for TrustedRouter', await ev("aiHeaders(aiProvider('trustedrouter'))"), { Authorization: 'Bearer ' + TR_KEY, 'X-Title': 'Offidia', 'Content-Type': 'application/json' })
-  ok(seen.filter((r) => r.title).every((r) => r.url.startsWith('https://api.trustedrouter.com/') && r.title === 'Offidia') && seen.some((r) => r.title), 'verify: the app title goes only to TrustedRouter', seen)
+  eq('aiHeaders(): nothing but the key for TrustedRouter', await ev("aiHeaders(aiProvider('trustedrouter'))"), { Authorization: 'Bearer ' + TR_KEY, 'Content-Type': 'application/json' })
   ok(seen.every((r) => (r.url.startsWith('https://api.trustedrouter.com/') ? /^(Bearer sk-tr-.*)?$/.test(r.auth) : !r.auth.includes('sk-tr-'))), 'verify: TrustedRouter gets its own key and nobody else does', seen)
   await page.click(`${sec('trustedrouter')} .ai-clear`)
 
