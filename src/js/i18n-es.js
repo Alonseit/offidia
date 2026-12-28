@@ -3987,4 +3987,10 @@ I18N.es = {
   // boot.js
   '편집을 이어가려면 ✏️ 편집을 누르세요': 'Haz clic en ✏️ Editar para seguir editando',
   '이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.': 'No se puede leer el bloque del documento de este archivo (#{id}), así que se muestra un documento inicial. Revisa el JSON en un editor de texto. En este estado, conectar al archivo no lo sobrescribirá.',
+
+  // mobile/viewer.js
+  '기기에서 삭제': 'Eliminar del dispositivo',
+  '기기 문서': 'Documentos del dispositivo',
+  '기기 목록의 이름 바꾸기…': 'Cambiar nombre en la lista del dispositivo…',
+  '동기화': 'Sincronización',
 }
