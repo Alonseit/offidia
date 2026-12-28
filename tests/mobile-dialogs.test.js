@@ -1,5 +1,5 @@
-// 좁은 화면(휴대폰 너비): 검색 · 라이브러리 · 할 일 창은 전체 화면을 채운다.
-// 검색 창에도 다른 창과 같은 머리 줄(제목 · 닫기 단추)이 있고, 창 너비가 바뀌어도 바로 따른다.
+// 좁은 화면(휴대폰 너비): 검색 · 라이브러리 · 할 일 · 가져오기 창은 전체 화면을 채운다.
+// 검색 · 가져오기 창에도 다른 창과 같은 머리 줄(제목 · 닫기 단추)이 있고, 창 너비가 바뀌어도 바로 따른다.
 const H = require('./lib/harness'), { ok, eq } = H
 ;(async () => {
   const { page, errs } = await H.open({ kind: 'empty+hook', viewport: { width: 390, height: 844 } })
@@ -74,7 +74,17 @@ const H = require('./lib/harness'), { ok, eq } = H
   await page.click('.modal.xp.tasks .xp-x'); await w()
   ok(await ev(() => !document.querySelector('.modal-back')), '좁은 화면 할 일: 닫기 단추로 닫는다')
 
-  // ---- 넓은 화면: 대화상자 그대로, 검색에도 제목 · 닫기 단추 ----
+  // ---- 가져오기: 좁은 화면에서 전체 화면 + 제목 · 닫기 단추 ----
+  await app('void openImportDialog()'); await page.waitForSelector('.modal.xp.imp'); await w()
+  const ih = await head('.modal.xp.imp')
+  ok(ih.title.includes('가져오기') && ih.x, '좁은 화면 가져오기: 제목과 닫기 단추', ih)
+  fills(await box('.modal.xp.imp'), '좁은 화면 가져오기')
+  ok(await ev(() => { const f = document.querySelector('.modal.xp.imp > .x-form'), a = document.querySelector('.modal.xp.imp > .acts'); const cs = getComputedStyle(f); return cs.flexGrow === '1' && cs.overflowY === 'auto' && getComputedStyle(a).flexShrink === '0' }),
+    '좁은 화면 가져오기: 본문이 남은 높이를 채우고 스크롤하며 단추 줄은 아래에 남는다')
+  await page.click('.modal.xp.imp .xp-x'); await w()
+  ok(await ev(() => !document.querySelector('.modal-back')), '좁은 화면 가져오기: 닫기 단추로 닫는다')
+
+  // ---- 넓은 화면: 대화상자 그대로, 검색 · 가져오기에도 제목 · 닫기 단추 ----
   await page.setViewportSize({ width: 1300, height: 900 }); await w()
   await app('void openSearch()'); await page.waitForSelector('.modal.search'); await w()
   ok((await head('.modal.search')).x, '넓은 화면 검색: 닫기 단추')
@@ -82,6 +92,12 @@ const H = require('./lib/harness'), { ok, eq } = H
   ok(wideSearch.width < wideSearch.vw && wideSearch.height < wideSearch.vh, '넓은 화면 검색: 전체 화면이 아니다', wideSearch)
   await page.click('.modal.search .xp-x'); await w()
   ok(await ev(() => !document.querySelector('.modal-back')), '넓은 화면 검색: 닫기 단추로 닫는다')
+  await app('void openImportDialog()'); await page.waitForSelector('.modal.xp.imp'); await w()
+  ok((await head('.modal.xp.imp')).x, '넓은 화면 가져오기: 닫기 단추')
+  const wideImp = await box('.modal.xp.imp')
+  ok(wideImp.width < wideImp.vw && wideImp.height < wideImp.vh, '넓은 화면 가져오기: 전체 화면이 아니다', wideImp)
+  await page.click('.modal.xp.imp .xp-x'); await w()
+  ok(await ev(() => !document.querySelector('.modal-back')), '넓은 화면 가져오기: 닫기 단추로 닫는다')
   await app('void openLibrary("pages")'); await page.waitForSelector('.modal.xp.lib'); await w()
   const wideLib = await box('.modal.xp.lib')
   ok(wideLib.width < wideLib.vw && wideLib.height < wideLib.vh, '넓은 화면 라이브러리: 대화상자', wideLib)
