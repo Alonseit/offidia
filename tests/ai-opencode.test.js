@@ -4,12 +4,14 @@ const http = require('http')
 const H = require('./lib/harness'), { ok, eq } = H
 const PW = 'oc-secret', AUTH = 'Basic ' + Buffer.from('opencode:' + PW).toString('base64')
 const LS = 'offidia:ai-providers'
+const NATIVE = ['shell', 'glob', 'grep', 'webfetch', 'websearch', 'external_directory'].map((action) => ({ action, resource: '*', effect: 'ask' }))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(20)) if (await f()) return true; return false }
 ;(async () => {
   // ---- 가짜 OpenCode ----
   const seen = [] // { method, path, auth, body }
-  let servers = [], saved = [], // OpenCode의 MCP 서버 · '항상 허용'으로 저장한 권한
+  let agents = [], files = {}, // 에이전트 권한 · /api/fs/list가 돌려줄 폴더(경로 → 이름들, 폴더는 '/'로 끝난다)
+    servers = [], saved = [], // OpenCode의 MCP 서버 · '항상 허용'으로 저장한 권한
     events = null, mcp = null, wsUrl = '', ses = 0, rpc = 100, script = async () => {}
   const waiting = new Map() // JSON-RPC id → resolve
   const emit = (type, data) => events && events.write(`data: ${JSON.stringify({ id: 'evt_1', type, data })}\n\n`)
@@ -39,7 +41,9 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
       if (req.headers.authorization !== AUTH) return json(401, { _tag: 'UnauthorizedError', message: 'Authentication required' })
       if (path === '/api/model') return json(200, { data: MODELS })
       if (path === '/api/model/default') return json(200, { data: MODELS[0] })
-      if (path === '/api/mcp') return servers ? json(200, { data: servers }) : json(500, {})
+      if (path === '/api/mcp') { const s = typeof servers === 'function' ? servers() : servers; return s ? json(200, { location: { directory: '/Users/me/work' }, data: s }) : json(500, {}) }
+      if (path === '/api/agent') return json(200, { data: agents })
+      if (path === '/api/fs/list') { const l = files[url.searchParams.get('path')]; return l ? json(200, { data: l.map((n) => ({ path: '../x/' + n, type: n.endsWith('/') ? 'directory' : 'file' })) }) : json(404, {}) }
       if (path === '/api/skill') return json(200, { data: [{ id: 'catch-up', name: 'Catch up', description: 'Summarize recent work', path: '/s/catch-up/SKILL.md', content: '# x' }] })
       if (path === '/api/permission/saved') return json(200, { data: saved })
       if (path === '/api/event') { res.writeHead(200, { ...cors, 'content-type': 'text/event-stream' }); events = res; return emit('server.connected', {}) }
@@ -124,7 +128,7 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
   ok(listed.length > 20 && listed.every((t) => (pre + '_' + t.name).length <= 64 && t.inputSchema.type === 'object'), 'mcp: offidia tools listed', listed.length)
   const s1 = reqs('POST', /\/session$/)[0].body
   eq('session: model split at the first slash', s1.model, { providerID: 'acme', id: 'chat/pro' })
-  eq('session: offidia tools allowed, skills ask, the rest denied', s1.permissions, [{ action: '*', resource: '*', effect: 'deny' }, { action: 'skill', resource: '*', effect: 'ask' }, { action: pre + '_*', resource: '*', effect: 'allow' }])
+  eq('session: offidia tools allowed, skills and shell ask, the rest denied', s1.permissions, [{ action: '*', resource: '*', effect: 'deny' }, { action: 'skill', resource: '*', effect: 'ask' }, ...NATIVE, { action: pre + '_*', resource: '*', effect: 'allow' }])
   ok(/AI assistant built into offidia/.test(reqs('PUT', /instructions\/entries\/offidia$/)[0].body.value), 'session: system prompt sent as instructions')
   eq('session: first question sent as is', reqs('POST', /prompt$/)[0].body, { text: '페이지 만들어 줘' })
   ok(await removed(1), 'session: deleted when done')
@@ -155,6 +159,7 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
   const answered = (n) => until(() => replies('per_' + n).length === 1, 8000)
   servers = [{ name: 'atlassian', status: { status: 'connected' } }, { name: 'my wiki', status: { status: 'failed' } }, { name: 'offidia_ab12', status: { status: 'connected' } }]
   saved = [{ id: 'psv_1', action: 'atlassian_addComment', resource: '*' }, { id: 'psv_2', action: 'skill', resource: 'deploy' }]
+  agents = [{ id: 'build', mode: 'primary', permissions: [{ action: '*', resource: '*', effect: 'allow' }, { action: 'shell', resource: 'rm *', effect: 'deny' }] }, { id: 'title', mode: 'primary', permissions: [{ action: '*', resource: '*', effect: 'deny' }] }]
   let early = null
   script = async (sid) => {
     const n = askMcp(sid, 'atlassian_getJiraIssue', { key: 'AB-1' })
@@ -173,10 +178,10 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
   eq('mcp: allowed once', replies('per_1'), [{ decision: 'once' }])
   const tm = await ev(`AC.chat.messages.filter((m) => m.role === 'tool').pop()`)
   ok(tm.status === 'done' && /이슈 제목/.test(tm.content) && (await last()).content === '끝', 'mcp: result kept in the chat and the answer continues', tm)
-  eq('mcp: rules ask per server, block saved approvals, skip other tabs', reqs('POST', /\/session$/)[0].body.permissions, [{ action: '*', resource: '*', effect: 'deny' }, { action: 'atlassian_*', resource: '*', effect: 'ask' },
-    { action: 'my_wiki_*', resource: '*', effect: 'ask' }, { action: 'skill', resource: '*', effect: 'ask' }, { action: 'atlassian_addComment', resource: '*', effect: 'deny' }, { action: 'skill', resource: 'deploy', effect: 'deny' }, { action: pre + '_*', resource: '*', effect: 'allow' }])
+  eq('mcp: rules ask per server, keep OpenCode denials, block saved approvals, skip other tabs', reqs('POST', /\/session$/)[0].body.permissions, [{ action: '*', resource: '*', effect: 'deny' }, { action: 'atlassian_*', resource: '*', effect: 'ask' },
+    { action: 'my_wiki_*', resource: '*', effect: 'ask' }, { action: 'skill', resource: '*', effect: 'ask' }, ...NATIVE, { action: 'shell', resource: 'rm *', effect: 'deny' }, { action: 'atlassian_addComment', resource: '*', effect: 'deny' }, { action: 'skill', resource: 'deploy', effect: 'deny' }, { action: pre + '_*', resource: '*', effect: 'allow' }])
   const sys = reqs('PUT', /offidia$/)[0].body.value
-  ok(/start with atlassian_ come from/.test(sys) && /blocked here[^]*atlassian_addComment, skill deploy/.test(sys) && /cannot run commands or open files/.test(sys), 'mcp: model told about the servers and the blocked tool')
+  ok(/start with atlassian_ come from/.test(sys) && /blocked here[^]*atlassian_addComment, skill deploy/.test(sys) && /"atlassian" \(connected\), "my wiki" \(could not connect\)/.test(sys) && /starts in \/Users\/me\/work/.test(sys) && !/You have no shell/.test(sys), 'mcp: model told about the servers and the blocked tool')
   // 둘을 한꺼번에 불러 첫째를 말과 함께 거부 → 둘째도 거절해 풀어 준다. 인자를 보일 수 없으면 묻지 않고 거절한다
   script = async (sid) => {
     const a = askMcp(sid, 'atlassian_a', { x: 1 }), b = askMcp(sid, 'atlassian_b', { x: 2 })
@@ -214,6 +219,50 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
   await page.locator('.ai-ask .ai-ask-b', { hasText: '거부' }).click(); await idle()
   eq('skill: another one asks, and a denied one is not remembered', await ev('AC.chat.ocSkills'), ['catch-up'])
   await ev(`(AC.chat.mcpAuto = false, 0)`)
+  // 셸: 호출 하나에 카드 하나(작업 폴더 밖 + 셸). 명령 전체를 보이고, MCP 자동 허용은 통하지 않는다
+  const call = (sid, name, input, actions = [name]) => {
+    const n = ++per
+    emit('session.tool.input.started', { sessionID: sid, id: 'toolu_' + n, name }); emit('session.tool.called', { sessionID: sid, id: 'toolu_' + n, input })
+    actions.forEach((action, i) => emit('permission.asked', { id: 'per_' + n + (i ? '_' + i : ''), sessionID: sid, action, resources: ['조각'], source: { type: 'tool', messageID: 'm', id: 'toolu_' + n } }))
+    return n
+  }
+  const shell = (input, actions, name = 'shell') => async (sid) => {
+    const n = call(sid, name, input, actions)
+    emit('session.step.streamed', { sessionID: sid }); await answered(n)
+    if (actions && actions.length > 1) await answered(n + '_1')
+    fin(sid, n, { content: [{ type: 'text', text: '출력' + n }] }); say(sid, ['됨']); emit('session.execution.succeeded', { sessionID: sid })
+  }
+  await ev(`(AC.chat.mcpAuto = true, 0)`)
+  script = shell({ command: 'cd /tmp && ls', workdir: '/tmp' }, ['external_directory', 'shell'])
+  await send('셸'); await page.waitForSelector('.ai-ask', { timeout: 8000 })
+  const shc = await page.locator('.ai-ask').textContent()
+  ok(/명령 실행/.test(shc) && /cd \/tmp && ls/.test(shc) && /OpenCode · \/tmp/.test(shc) && !/조각/.test(shc), 'shell: card shows the whole command and folder', shc)
+  eq('shell: no allow-all button', await page.locator('.ai-ask .ai-ask-b').count(), 2)
+  await page.click('.ai-ask .ai-ask-b.primary'); await idle()
+  eq('shell: one card answers both requests', [replies('per_' + per), replies('per_' + per + '_1'), (await last()).content], [[{ decision: 'once' }], [{ decision: 'once' }], '됨'])
+  // 허용 목록: 맞는 것만 묻지 않는다
+  await ev(`lsSet(AI_OC_ALLOW_KEY, 'slackcli search\\n~/work/wiki')`)
+  files = { '/Users/me/work/wiki': ['a.md', 'sub/'], '/Users/me/work/wiki/sub': ['b.md'] }
+  script = shell({ command: 'slackcli search hi' })
+  await send('허용된 명령'); await idle()
+  eq('allowlist: matching command runs without a card', [replies('per_' + per), (await last()).content], [[{ decision: 'once' }], '됨'])
+  const allowed = (name, input) => ev(`aiOcAllowed({ p: aiProvider('opencode'), ctl: new AbortController() }, ${JSON.stringify(name)}, ${JSON.stringify(input)})`)
+  const verdicts = async (list) => { const out = []; for (const c of list) if (typeof c === 'string' ? await allowed('shell', { command: c }) : await allowed(...c)) out.push(c); return out }
+  const yes = ['slackcli search "a b"', "slackcli search 'x; $(y)'", 'slackcli search ~/work/wiki/a.md', 'cat wiki/a.md', 'head -n 5 /Users/me/work/wiki/sub/b.md', 'ls -la ~/work/wiki', ['glob', { pattern: '*.md', path: '/Users/me/work/wiki/sub' }], ['grep', { pattern: '/x', path: 'wiki' }]]
+  eq('allowlist: allowed forms', await verdicts(yes), yes)
+  eq('allowlist: chained, substituted, escaping or unknown calls still ask', await verdicts(['slackcli', 'slackcli send hi', 'slackcli search x && rm y', 'slackcli search x; rm y', 'slackcli search x | sh', 'slackcli search x > y', 'slackcli search x &', 'slackcli search x\nrm y',
+    'slackcli search $(rm y)', 'slackcli search "$(rm y)"', 'slackcli search `rm y`', 'slackcli search $HOME', 'slackcli search *', 'A=1 slackcli search x', 'slackcli search ~/.ssh/id', 'slackcli search --file=/etc/x', 'slackcli search "~/work/wiki/a.md"',
+    'cat ~/work/wiki/../x', 'cat ~/work/wiki/link', 'cat ~/work/wiki/link/x', 'cat ~/work/wiki2/a.md', 'cat ~/work/wiki/a.md /etc/x', 'cat a.md', 'ls', 'rm ~/work/wiki/a.md', 'tail -f ~/work/wiki/a.md', ['shell', { command: 'slackcli search x', background: true }], ['shell', { command: 'slackcli search x', workdir: '/etc' }],
+    ['shell', { command: 'slackcli search x', env: {} }], ['glob', { pattern: '../*', path: '/Users/me/work/wiki' }], ['glob', { pattern: '*' }], ['webfetch', { url: 'https://x' }]]), [])
+  await ev(`(lsSet(AI_OC_ALLOW_KEY, null), AC.chat.mcpAuto = false, 0)`)
+  ok(!await allowed('shell', { command: 'slackcli search hi' }), 'allowlist: empty by default')
+  // 서버가 아직 붙는 중이면 기다렸다가 알린다
+  let polls = 0
+  servers = () => (++polls < 3 ? [] : polls < 5 ? [{ name: 'late', status: { status: 'pending' } }] : [{ name: 'late', status: { status: 'connected' } }])
+  script = async (sid) => { say(sid, ['네']); emit('session.execution.succeeded', { sessionID: sid }) }
+  seen.length = 0; await send('늦은 서버'); await idle()
+  ok(/"late" \(connected\)/.test(reqs('PUT', /offidia$/)[0].body.value), 'mcp: waits for servers that are still connecting', polls)
+  servers = [{ name: 'atlassian', status: { status: 'connected' } }, { name: 'my wiki', status: { status: 'failed', error: 'timed out' } }, { name: 'gone', status: { status: 'disabled' } }]
   // 도구가 실패 · 읽기만 모드 · 서버 목록을 못 받음
   script = async (sid) => { const n = askMcp(sid, 'atlassian_d', {}); emit('session.step.streamed', { sessionID: sid }); await answered(n); fin(sid, n, { error: { type: 'x', message: 'Boom' } }); say(sid, ['음']); emit('session.execution.succeeded', { sessionID: sid }) }
   await send('실패'); await page.waitForSelector('.ai-ask.mcp'); await page.click('.ai-ask .ai-ask-b.primary'); await idle()
@@ -223,6 +272,42 @@ const until = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - 
   await ev(`(AC.perm = AC.chat.perm = 'read', 0)`)
   eq('mcp: none in read-only mode', await rules('읽기'), ['deny', 'allow'])
   await ev(`(AC.perm = AC.chat.perm = 'ask', 0)`)
+  // 설정: OpenCode 구획의 읽기 전용 목록 · 새로 고침 · 허용 목록, MCP 분류의 한 줄 요약
+  await ev(`(openSettings('ai'), 0)`)
+  const badges = () => page.evaluate(() => [...document.querySelectorAll('.oc-servers .mcp-badge')].map((e) => e.dataset.status))
+  await until(async () => (await badges()).length === 3)
+  eq('settings: servers with their status', await badges(), ['connected', 'failed', 'disabled'])
+  await until(async () => /catch-up/.test(await page.locator('.oc-skills').textContent()))
+  ok(/catch-up/.test(await page.locator('.oc-skills').textContent()) && await page.locator('.oc-servers input, .oc-skills input').count() === 0, 'settings: skills listed, read-only')
+  const kept = servers
+  // 붙는 중이던 서버는 창을 열어 둔 채로 실패로 바뀌고 까닭을 보인다. 새로 고침은 실패한 서버만 다시 붙어 보게 한다
+  let trino = { status: 'pending' }
+  servers = () => [{ name: 'trino', status: trino }, { name: 'gone', status: { status: 'disabled' } }]
+  await page.click('.st-row[data-key="ai-opencode-mcp"] .oc-refresh')
+  await until(async () => (await badges())[0] === 'pending' && await page.locator('.oc-refresh').first().isEnabled(), 8000)
+  eq('settings: connecting server shown as such', await badges(), ['pending', 'disabled'])
+  trino = { status: 'failed', error: 'Request timed out' }
+  await until(async () => (await badges())[0] === 'failed', 8000)
+  ok((await badges())[0] === 'failed' && /Request timed out/.test(await page.locator('.oc-servers').textContent()), 'settings: turns to failed with the reason, without a click')
+  seen.length = 0
+  await page.click('.st-row[data-key="ai-opencode-mcp"] .oc-refresh')
+  await until(() => reqs('POST', /\/connect$/).length > 0)
+  trino = { status: 'connected' }
+  await until(async () => (await badges())[0] === 'connected', 8000)
+  eq('settings: refresh retries only the failed server', [reqs('POST', /\/connect$/).map((r) => r.path), await badges()], [['/api/experimental/mcp/trino/connect'], ['connected', 'disabled']])
+  servers = [{ name: 'atlassian', status: { status: 'disabled' } }]
+  await page.click('.st-row[data-key="ai-opencode-mcp"] .oc-refresh')
+  await until(async () => (await badges()).length === 1)
+  eq('settings: refresh shows the change', await badges(), ['disabled'])
+  await page.fill('.oc-allow', 'git status')
+  eq('settings: allowlist saved in this browser', await ev('aiOcAllowText()'), 'git status')
+  await page.fill('.oc-allow', '')
+  await page.click('.st-item[data-page="mcp"]')
+  ok(/atlassian: 꺼짐/.test(await page.locator('.st-row[data-key="mcp-opencode"]').textContent()), 'settings: MCP page has a short summary')
+  await page.click('.st-row[data-key="mcp-opencode"] .st-ctl button:last-child')
+  ok(await page.locator('.oc-allow').isVisible(), 'settings: summary leads to the OpenCode section')
+  await page.keyboard.press('Escape'); await page.waitForSelector('.modal.st', { state: 'detached' })
+  servers = kept
   servers = null
   eq('mcp: none when the server list fails', await rules('목록 없음'), ['deny', 'allow'])
   ok(await ev('AI_OC_RUNS.size') === 0, 'mcp: no session left open')
