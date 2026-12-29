@@ -26,6 +26,10 @@ async function fileToAsset(file) {
   const raw = await readAsDataURL(file)
   const data = await shrink(raw, file.type).catch(() => raw)
   const key = 'img-' + cyrb53(data).toString(36)
+  if (assetExternalModeOn()) {
+    if (!hasAsset(key)) await saveExternalAsset(key, dataUrlToBlob(data), { mime: file.type, name: file.name })
+    return 'asset:' + key
+  }
   if (!S.doc.assets[key] && !docRoom(data.length)) return '' // 문서 하나에 담을 수 있는 크기를 넘는다: 넣지 않고 나누기를 묻는다(doc-split.js)
   S.doc.assets[key] = data
   return 'asset:' + key

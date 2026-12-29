@@ -56,3 +56,10 @@ body.md-resizing iframe{pointer-events:none}
 @media (max-width:560px){.bm-img{display:none}}
 @media print{.md-tools,.md-resize,.md-note,.md-frame,.md video,.md audio{display:none!important}.md-print{display:flex}.bm,.md-file{break-inside:avoid}}
 .add-hint{color:var(--faint);padding:6px 2px;cursor:text;font-size:15px}
+.asset-ph{min-height:80px;background:var(--callout);border-radius:6px}
+.asset-loading{opacity:.55;transition:opacity .2s}
+.asset-load-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:22px 16px;border:1px dashed var(--line);border-radius:6px;background:var(--callout);color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.asset-load-btn:hover{background:var(--hover)}
+.asset-load-btn:disabled{opacity:.65;cursor:wait}
+.asset-retry button{margin-top:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:4px;padding:3px 10px;font-size:12px;cursor:pointer}
+

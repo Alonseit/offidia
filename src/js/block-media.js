@@ -129,6 +129,11 @@ async function fileToMedia(file) {
     if (!how) return null
     if (how === 'link') return { src: encodeURIComponent(name), name, size }
   }
+  if (assetExternalModeOn()) {
+    const key = 'file-' + cyrb53(`${name}|${size}|${file.type}|${file.lastModified || 0}`).toString(36)
+    if (!hasAsset(key)) await saveExternalAsset(key, file, { mime: file.type || 'application/octet-stream', name })
+    return { src: 'asset:' + key, name, size }
+  }
   let data
   try { data = await readAsDataURL(file) } catch { toast(tt('‘{name}’을(를) 읽지 못했습니다', { name })); return null }
   if (!validAssetData(data)) data = 'data:application/octet-stream;base64,' + data.slice(data.indexOf(',') + 1)
@@ -140,6 +145,7 @@ async function fileToMedia(file) {
 const blobUrls = new Map()
 /** 자산의 blob: 주소(한 번 만들어 재사용). type을 주면 그 형식으로 못박는다 — 내장 뷰어/다운로드가 엉뚱한 형식으로 열지 않게. */
 function assetBlobUrl(key, type) {
+  if (isExternalAsset(key)) return ensureAssetUrl(key, type)
   const ck = key + '|' + (type || '')
   const data = assetData(key)
   if (!data) return Promise.resolve('')
@@ -425,16 +431,33 @@ function renderEmbed(fig, b, edit) {
     h('a', { href: b.url, target: '_blank', rel: 'noopener noreferrer', draggable: 'false', title: tt('원본 열기') }, b.url)))
 }
 function mediaFileCard(b, name) {
-  const asset = b.src.startsWith('asset:'), remote = isRemote(b.src)
-  const sub = [fmtBytes(b.size), asset ? '' : remote ? hostOf(b.src) : tt('같은 폴더의 파일')].filter(Boolean).join(' · ')
+  const asset = b.src.startsWith('asset:'), key = asset ? b.src.slice(6) : '', ext = asset && isExternalAsset(key), remote = isRemote(b.src)
+  const meta = ext ? assetMetaOf(key) : null
+  const sz = b.size || (meta && meta.size) || 0
+  const sub = [fmtBytes(sz), asset ? (ext ? tt('외부 첨부') : '') : remote ? hostOf(b.src) : tt('같은 폴더의 파일')].filter(Boolean).join(' · ')
   const a = h('a', { class: 'md-file', draggable: 'false', title: asset ? tt('다운로드') : tt('열기') },
     h('span', { class: 'ic' }, fileIcon(name, b.type)),
     h('span', { class: 'nm' }, h('b', null, name), sub ? h('small', null, sub) : null),
     h('span', { class: 'dl' }, ico(asset ? tt('⬇ 다운로드') : tt('↗ 열기'))))
-  if (asset) {
+  if (ext) {
+    // 외부 자산은 클릭 시에만 내려받는다
+    a.addEventListener('click', (e) => {
+      if (a.getAttribute('href')) return
+      e.preventDefault()
+      const dlEl = a.querySelector('.dl')
+      if (dlEl) dlEl.textContent = tt('불러오는 중…')
+      assetBlobUrl(key, 'application/octet-stream').then((u) => {
+        if (!u) { if (dlEl) dlEl.textContent = tt('다시 시도'); toast(tt('파일을 불러올 수 없습니다')); return }
+        a.setAttribute('download', name)
+        a.setAttribute('href', u)
+        if (dlEl) dlEl.textContent = ico(tt('⬇ 다운로드'))
+        a.click()
+      })
+    })
+  } else if (asset) {
     // 내려받기 전용: 형식을 octet-stream으로 못박아 브라우저가 내용을 페이지로 열지 않게 한다
     a.setAttribute('download', name)
-    assetBlobUrl(b.src.slice(6), 'application/octet-stream').then((u) => { if (u) a.setAttribute('href', u) })
+    assetBlobUrl(key, 'application/octet-stream').then((u) => { if (u) a.setAttribute('href', u) })
   } else {
     a.setAttribute('href', b.src)
     a.setAttribute('target', '_blank')
@@ -444,12 +467,33 @@ function mediaFileCard(b, name) {
 }
 function renderMediaFile(fig, b, edit) {
   const t = b.type, meta = MEDIA_META[t], asset = b.src.startsWith('asset:'), key = asset ? b.src.slice(6) : '', remote = isRemote(b.src)
-  const name = b.name || nameOfUrl(b.src) || meta.label
+  const ext = asset && isExternalAsset(key)
+  const extMeta = ext ? assetMetaOf(key) : null
+  const name = b.name || (extMeta && extMeta.name) || nameOfUrl(b.src) || meta.label
   const missing = (why) => h('div', { class: 'img-missing' }, `${meta.icon} ${why}`, h('small', null, asset ? name : b.src))
-  if (asset && !assetData(key)) { fig.append(missing(tt('파일이 이 문서에 들어 있지 않습니다'))); return }
+  if (asset && !hasAsset(key)) { fig.append(missing(tt('파일이 이 문서에 들어 있지 않습니다'))); return }
   const setSrc = (node, type) => {
     if (asset) assetBlobUrl(key, type).then((u) => { if (u) node.src = u })
     else node.src = b.src
+  }
+  // 외부 PDF · 동영상 · 오디오가 아직 RAM 캐시에 없으면 버튼으로 필요할 때만 불러온다
+  if (ext && (t === 'pdf' || t === 'video' || t === 'audio') && !assetMemGet(key + '|' + (t === 'pdf' ? 'application/pdf' : ''))) {
+    const sz = b.size || (extMeta && extMeta.size) || 0
+    const label = sz ? `${meta.icon} ${tt('불러오기')} ${name} (${fmtBytes(sz)})` : `${meta.icon} ${tt('불러오기')} ${name}`
+    const btn = h('button', { type: 'button', class: 'asset-load-btn', onclick: async () => {
+      btn.disabled = true
+      btn.textContent = `${meta.icon} ${tt('불러오는 중…')} ${name}`
+      const u = await ensureAssetUrl(key, t === 'pdf' ? 'application/pdf' : '')
+      if (!u) {
+        btn.disabled = false
+        btn.textContent = `${meta.icon} ${tt('다시 시도')} ${name}`
+        toast(tt('파일을 불러올 수 없습니다'))
+        return
+      }
+      refreshRow(b)
+    } }, label)
+    fig.append(btn, mediaFileCard(b, name))
+    return
   }
   const keepKey = `${b.id}|${t}|${b.src}`
   if (t === 'video' || t === 'audio') {

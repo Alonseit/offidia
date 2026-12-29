@@ -30,6 +30,7 @@ twemoji.js
 icon-pack-data.js
 page-icons.js
 core-fileformat.js
+assets-store.js
 doc-crypt.js
 core-sanitize.js
 core-model.js
@@ -161,6 +162,7 @@ browser-draft.js
 cloud-core.js
 cloud-dropbox.js
 cloud-gdrive.js
+cloud-onedrive.js
 cloud-ui.js
 cloud-mirror.js
 qr-code.js

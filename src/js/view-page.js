@@ -246,13 +246,19 @@ function renderBlock(b, num, edit, vis) {
     case 'divider':
       el.append(h('div', { class: 'body' }, h('hr'))); break
     case 'image': {
-      const src = resolveSrc(b.src)
-      if (!src) {
+      const isAsset = str(b.src).startsWith('asset:')
+      const assetKey = isAsset ? b.src.slice(6) : ''
+      const ext = isAsset && isExternalAsset(assetKey)
+      const cachedUrl = ext ? assetBlobUrlSync(assetKey) : ''
+      const src = ext ? cachedUrl : resolveSrc(b.src)
+      if (!src && !ext) {
         if (edit) el.append(h('div', { class: 'body add-hint', style: 'background:var(--callout);border-radius:6px;padding:14px;cursor:pointer',
           onclick: () => pickImages((files) => files[0] && setImage(b.id, files[0])) }, ico(tt('🖼 이미지 추가 — 클릭해서 파일을 고르세요'))))
         break
       }
-      const img = h('img', { src, alt: htmlToText(b.caption), loading: 'lazy', referrerpolicy: 'no-referrer' })
+      const img = h('img', { alt: htmlToText(b.caption), loading: 'lazy', referrerpolicy: 'no-referrer' })
+      if (src) img.src = src
+      if (ext && !cachedUrl) observeLazyImg(img, assetKey)
       const fig = h('figure', null, img)
       if (isRemote(b.src)) {
         // 다른 사이트의 이미지: 이 파일에 담기지 않았다. 원본이 사라지거나 만료되면 보이지 않는다.

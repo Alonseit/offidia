@@ -231,6 +231,7 @@ function stDoc(repaint) {
       docFontFamilies().length > 0 && { key: 'font-default', name: tt('문서 기본 글꼴'), desc: tt('모든 페이지의 글에 씁니다. 페이지마다 ••• › 스타일에서 다른 글꼴을 고를 수 있습니다.'), kw: 'font default',
         ctl: stSelect(S.doc.font || '', [['', tt('기본', null, 'font')], ...docFontFamilies().map((f) => [f, f])], (v) => { setDocDefaultFont(v); repaint() }, { label: tt('문서 기본 글꼴'), disabled: off }) },
     ].filter(Boolean) },
+    stExternalAssetsSection(repaint),
     { name: tt('휴지통'), rows: [
       { key: 'trash', name: tt('휴지통 자동 정리'), desc: tt('휴지통에 들어간 지 이만큼 지난 페이지는 영구 삭제합니다.'), kw: 'trash',
         ctl: stSelect(String(trashDays()), dayOpts.map(([v, l]) => [String(v), l]), (v) => {
@@ -240,6 +241,33 @@ function stDoc(repaint) {
         }, { label: tt('휴지통 자동 정리'), disabled: off }) },
     ] },
   ].filter(Boolean)
+}
+/** 외부 첨부 파일(지연 로딩) 및 IndexedDB 로컬 캐시 설정 */
+function stExternalAssetsSection(repaint) {
+  const metas = S.doc && S.doc.assetMeta ? Object.values(S.doc.assetMeta) : []
+  const totalBytes = metas.reduce((n, m) => n + ((m && m.size) || 0), 0)
+  const dirLabel = ASSET_LOCAL.dir ? ASSET_LOCAL.name : tt('연결되지 않음')
+  const cacheDesc = h('span', null, tt('계산 중…'))
+  assetCacheStats(S.doc && S.doc.docId).then((st) => {
+    cacheDesc.textContent = tt('{n}개 · {size}', { n: st.count, size: fmtBytes(st.bytes) })
+  })
+  return { name: tt('외부 첨부 파일'), rows: [
+    { key: 'ext-summary', name: tt('문서의 외부 첨부'), kw: 'external assets lazy cache',
+      desc: metas.length ? tt('{n}개 · {size} (필요할 때만 내려받음)', { n: metas.length, size: fmtBytes(totalBytes) }) : tt('외부로 분리된 첨부 파일이 없습니다.') },
+    { key: 'ext-local-dir', name: tt('로컬 첨부 폴더 (assets/)'), kw: 'assets folder local',
+      desc: dirLabel,
+      ctl: stBtn(ASSET_LOCAL.dir ? tt('폴더 바꾸기…') : tt('폴더 선택…'), async () => { await pickAssetsDir(); repaint() }) },
+    { key: 'ext-gdrive-mode', name: tt('새 첨부 파일을 외부로 저장'), kw: 'external store mode gdrive',
+      desc: tt('Google Drive 연결 시 이미지 · PDF를 HTML 밖의 폴더에 따로 저장합니다.'),
+      ctl: stSwitch(lsGet(ASSET_MODE_KEY, false) === true, (on) => { lsSet(ASSET_MODE_KEY, on); repaint() }, { label: tt('새 첨부 파일을 외부로 저장') }) },
+    { key: 'ext-cache-clear', name: tt('로컬 캐시 (IndexedDB)'), kw: 'indexeddb cache clear offline',
+      desc: cacheDesc,
+      ctl: stBtn(tt('캐시 비우기'), async () => {
+        await assetCacheClear(S.doc && S.doc.docId)
+        toast(tt('로컬 첨부 캐시를 비웠습니다.'))
+        repaint()
+      }) },
+  ] }
 }
 /** 문서에 담은 글꼴 하나의 줄: 이름(고칠 수 있다) · 파일 수와 크기 · 빼기 */
 function stDocFontRow(fam, off, repaint) {

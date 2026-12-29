@@ -22,7 +22,7 @@
 //       mirror: 이 HTML 파일에도 함께 저장한다 · ahead: 이 HTML 파일에 클라우드에 아직 없는 내용이 있다 · fp: 이 HTML 파일에 마지막으로 쓴 문서의 지문(cloud-mirror.js).
 //   file:// 로 연 HTML들은 저장소를 함께 쓴다(Chrome). 그래서 권한을 가장 좁게 받는다:
 //   Dropbox는 App folder(앱 폴더만), Google은 drive.file(offidia가 만든 파일만).
-const CLOUD_BUILTIN = { dropbox: { appKey: '' }, gdrive: { clientId: '', clientSecret: '' } }
+const CLOUD_BUILTIN = { dropbox: { appKey: '' }, gdrive: { clientId: '', clientSecret: '' }, onedrive: { clientId: '', redirectUri: '' } }
 const CLOUD = {} // 공급자: cloud-dropbox.js · cloud-gdrive.js가 채운다
 // 저장 · 감시 간격(ms): 저장마다 파일 전체를 올리고, 감시도 요청 한 번이라 로컬(LOCAL_PACE)보다 느긋하게 둔다
 const CLOUD_PACE = { write: 1500, max: 6000, again: 1500, retry: 5000, poll: 4000 }

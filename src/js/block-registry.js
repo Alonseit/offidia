@@ -99,6 +99,7 @@ function normalizeDoc(raw) {
   doc.assets = {}
   // 자산: 이미지·미디어, 그리고 데이터베이스의 파일 속성에 담은 파일(data: 주소)
   if (isObj(raw.assets)) for (const [k, v] of Object.entries(raw.assets)) if (validAssetData(str(v))) doc.assets[k] = v
+  normalizeAssetMeta(doc) // 외부(지연 로딩) 자산 메타데이터(assets-store.js)
   normalizeDocFonts(doc) // 문서에 담은 글꼴(fonts.js)
   // id는 페이지와 블록을 통틀어 유일하다. 중복은 바이트로부터 결정적으로 고친다.
   const seen = new Set()
