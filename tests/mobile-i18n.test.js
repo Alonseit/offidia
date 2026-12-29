@@ -4,7 +4,7 @@ const { spawnSync } = require('child_process')
 const path = require('path')
 const H = require('./lib/harness'), { ok, eq } = H
 const hangul = (text) => String(text).split('\n').map((l) => l.trim()).filter((l) => /[가-힣]/.test(l))
-const LANGS = ['en-US', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR', 'zh-CN', 'ja-JP', 'ar-EG', 'he-IL']
+const LANGS = ['en-US', 'es-MX', 'fr-CA', 'de-DE', 'pt-BR', 'zh-CN', 'ja-JP', 'ar-EG', 'he-IL', 'ro-RO']
 
 const doc = (docId, title) => ({ format: 'offidia/notes', version: 1, docId, title, home: docId + '-home', pages: [
   { id: docId + '-home', title, icon: '', parent: null, blocks: [{ id: docId + '-b', type: 'p', html: 'Text' }] }] })
