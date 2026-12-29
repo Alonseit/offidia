@@ -260,6 +260,14 @@ function stExternalAssetsSection(repaint) {
     { key: 'ext-gdrive-mode', name: tt('새 첨부 파일을 외부로 저장'), kw: 'external store mode gdrive',
       desc: tt('Google Drive 연결 시 이미지 · PDF를 HTML 밖의 폴더에 따로 저장합니다.'),
       ctl: stSwitch(lsGet(ASSET_MODE_KEY, false) === true, (on) => { lsSet(ASSET_MODE_KEY, on); repaint() }, { label: tt('새 첨부 파일을 외부로 저장') }) },
+    { key: 'ext-cloud-upload', name: tt('로컬 첨부를 클라우드로 올리기'), kw: 'upload migrate cloud gdrive onedrive',
+      desc: tt('선택한 assets/ 폴더의 파일을 연결된 Google Drive · OneDrive로 한 번에 올립니다(drive.file 권한 호환).'),
+      ctl: stBtn(ASSET_MIGRATING ? tt('올리는 중…') : tt('클라우드로 올리기'), async (e) => {
+        const btn = e && e.currentTarget
+        if (btn) btn.disabled = true
+        await uploadLocalAssetsToCloud((done, total) => { if (btn) btn.textContent = `${done} / ${total}` })
+        repaint()
+      }, { disabled: ASSET_MIGRATING }) },
     { key: 'ext-cache-clear', name: tt('로컬 캐시 (IndexedDB)'), kw: 'indexeddb cache clear offline',
       desc: cacheDesc,
       ctl: stBtn(tt('캐시 비우기'), async () => {

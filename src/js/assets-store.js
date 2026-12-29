@@ -569,3 +569,51 @@ ASSET_BACKENDS.onedrive = {
   },
 }
 
+// ---- 로컬 assets/ 폴더 → 클라우드(Google Drive · OneDrive) 일괄 올리기 ----
+// Google Drive의 drive.file 범위는 이 앱이 직접 올린 파일만 읽을 수 있으므로,
+// 브라우저에서 직접 끌어다 올린 파일 대신 이 버튼으로 올리면 ref(fileId)까지 doc.assetMeta에 기록된다.
+let ASSET_MIGRATING = false
+async function uploadLocalAssetsToCloud(onProgress) {
+  if (ASSET_MIGRATING) return { ok: 0, fail: 0, total: 0 }
+  const cloud = typeof F !== 'undefined' && F.handle && (F.handle.cloud === 'gdrive' || F.handle.cloud === 'onedrive') ? F.handle.cloud : ''
+  if (!cloud) { toast(tt('먼저 클라우드(Google Drive · OneDrive)에 연결하세요.')); return null }
+  if (!ASSET_LOCAL.dir) { toast(tt('먼저 로컬 첨부 폴더(assets/)를 선택하세요.')); return null }
+  const backend = ASSET_BACKENDS[cloud]
+  const metas = S.doc && S.doc.assetMeta ? Object.entries(S.doc.assetMeta) : []
+  const todo = metas.filter(([, m]) => m && (!m.ref || m.store !== cloud))
+  if (!todo.length) { toast(tt('올릴 외부 첨부 파일이 없습니다.')); return { ok: 0, fail: 0, total: 0 } }
+  ASSET_MIGRATING = true
+  let idx = 0, ok = 0, fail = 0
+  const total = todo.length
+  const worker = async () => {
+    for (;;) {
+      const i = idx++
+      if (i >= total) break
+      const [key, meta] = todo[i]
+      try {
+        const blob = (await ASSET_BACKENDS.local.read(meta, key)) || (await assetIdbGet(key))
+        if (!blob) { fail++; continue }
+        const saved = await backend.write(key, blob, meta)
+        meta.store = cloud
+        if (saved && saved.ref) meta.ref = saved.ref
+        if (saved && saved.path) meta.path = saved.path
+        ok++
+        if (ok % 25 === 0 && typeof touched === 'function') touched()
+      } catch {
+        fail++
+      }
+      if (onProgress) onProgress(ok + fail, total, ok, fail)
+    }
+  }
+  try {
+    await Promise.all([worker(), worker(), worker()])
+    if (ok > 0 && typeof touched === 'function') touched()
+    if (fail) toast(tt('첨부 {ok}개 올림 · {fail}개 실패 (다시 눌러 이어 올릴 수 있습니다)', { ok, fail }), 8000)
+    else toast(tt('첨부 {ok}개를 모두 클라우드에 올렸습니다.', { ok }), 6000)
+    return { ok, fail, total }
+  } finally {
+    ASSET_MIGRATING = false
+  }
+}
+
+
