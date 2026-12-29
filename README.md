@@ -30,7 +30,7 @@ no server, no install, no account, no subscription.
 
 > [!NOTE]
 > The interface comes in English, Korean, Simplified Chinese, Japanese, Spanish, French,
-> German, Brazilian Portuguese, Arabic and Hebrew. Arabic and Hebrew mirror
+> German, Brazilian Portuguese, Romanian, Arabic and Hebrew. Arabic and Hebrew mirror
 > the whole interface from right to left. It follows your browser's language; to switch, open
 > **Settings** (the gear at the bottom of the sidebar, or **Ctrl+,**) and choose **Language** under **This browser** › **General**.
 

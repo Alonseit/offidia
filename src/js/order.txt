@@ -16,6 +16,8 @@ i18n-de.js
 demo-de.js
 i18n-pt.js
 demo-pt.js
+i18n-ro.js
+demo-ro.js
 i18n-ar.js
 demo-ar.js
 i18n-he.js

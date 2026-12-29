@@ -321,7 +321,7 @@ function fxBetween(a, b, unit) {
 // 노션 formatDate는 moment 형식 글자를 화면 언어의 moment 로캘로 바꾼다. 한국어 노션에서 토큰을 하나씩 대조했다(2026-12-19, 이슈 #28):
 // L 2026.01.05. · LLLL 2026년 1월 5일 월요일 오후 3:04 · A 오후 · Do 19일 · Wo 51주 · k 24(자정) · Y 2026 · YYYYYY +002026 · \YYYY → YYYY.
 // 노션이 바꾸지 않고 글자 그대로 두는 것도 그대로 둔다: W · w · YYYYY · ggggg · GGGGG · Hmm · hmm · Hmmss · hmmss (y… · N…는 원래 토큰이 아니다).
-// 다른 언어의 이름 · 긴 형식 · 오전/오후 · 서수 · 주 규칙은 moment 2.29 로캘(en · ja · zh-cn · es · fr · de · pt-br)을 그대로 옮겼다(노션에서는 한국어만 확인).
+// 다른 언어의 이름 · 긴 형식 · 오전/오후 · 서수 · 주 규칙은 moment 2.29 로캘(en · ja · zh-cn · es · fr · de · pt-br · ro)을 그대로 옮겼다(노션에서는 한국어만 확인).
 const fxMeridiemAmPm = (h, m, lower) => (h < 12 ? (lower ? 'am' : 'AM') : lower ? 'pm' : 'PM')
 const FX_MOMENT = {
   en: {
@@ -382,6 +382,12 @@ const FX_MOMENT = {
     weekdays: 'domingo_segunda-feira_terça-feira_quarta-feira_quinta-feira_sexta-feira_sábado', weekdaysShort: 'dom_seg_ter_qua_qui_sex_sáb', weekdaysMin: 'do_2ª_3ª_4ª_5ª_6ª_sá',
     long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'DD/MM/YYYY', LL: 'D [de] MMMM [de] YYYY', LLL: 'D [de] MMMM [de] YYYY [às] HH:mm', LLLL: 'dddd, D [de] MMMM [de] YYYY [às] HH:mm' },
     week: [0, 6], meridiem: fxMeridiemAmPm, ordinal: (n) => n + 'º',
+  },
+  ro: {
+    months: 'ianuarie_februarie_martie_aprilie_mai_iunie_iulie_august_septembrie_octombrie_noiembrie_decembrie', monthsShort: 'ian._feb._mart._apr._mai_iun._iul._aug._sept._oct._nov._dec.',
+    weekdays: 'duminică_luni_marți_miercuri_joi_vineri_sâmbătă', weekdaysShort: 'Dum_Lun_Mar_Mie_Joi_Vin_Sâm', weekdaysMin: 'Du_Lu_Ma_Mi_Jo_Vi_Sâ',
+    long: { LT: 'H:mm', LTS: 'H:mm:ss', L: 'DD.MM.YYYY', LL: 'D MMMM YYYY', LLL: 'D MMMM YYYY H:mm', LLLL: 'dddd, D MMMM YYYY H:mm' },
+    week: [1, 7], meridiem: fxMeridiemAmPm, ordinal: (n) => String(n),
   },
   // moment ar-ly(라틴 숫자 — moment ar은 숫자를 아랍-인도 숫자로 바꾸지만 offidia 아랍어 화면은 라틴 숫자를 쓴다)
   ar: {

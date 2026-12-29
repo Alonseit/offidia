@@ -1061,6 +1061,7 @@ I18N.pt = {
   '히브리어': 'hebraico',
   '독일어': 'alemão',
   '포르투갈어': 'português',
+  '루마니아어': 'romeno',
   '영어': 'inglês',
   '한국어': 'coreano',
   '이 페이지 요약하기': 'Resumir esta página',

@@ -378,12 +378,14 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       await W.ctx.close()
     }
 
-    // ---- 독일어 · 포르투갈어(브라질): 한글 없음 · 24시간제 · 쉼표 소수점 숫자와 일/달 날짜를 다시 읽기 · 그 언어로 친 날짜 · 색 명령(악센트 없이도) ----
+    // ---- 독일어 · 포르투갈어(브라질) · 루마니아어: 한글 없음 · 24시간제 · 쉼표 소수점 숫자와 일/달 날짜를 다시 읽기 · 그 언어로 친 날짜 · 색 명령(악센트 없이도) ----
     for (const [locale, lang, C] of [
       ['de-DE', 'de', { dates: ['Dezember 2026', '25. Dez.', '3. Jan. 2027', '15:05', 'So', 'Montag', '25.12.2026'], word: 'morgen', words: ['Heute', 'übermorgen', 'vorgestern', '25.12.', '25. Dezember', '3. Jan. 2027 15:00', '25.12.2026', '3. März', '12/25'],
         loose: ['25. Dez. 2026', '3. März 2027 09:05', '25.12.2026', '31.2.2026'], slash: ['Überschrift', 'uberschrift'], colors: ['rot', 'blau hintergrund', 'blauer hintergrund', 'grün hintergrund', 'standard'], lang: /Sprache/ }],
       ['pt-BR', 'pt', { dates: ['dezembro de 2026', '25 de dez.', '3 de jan. de 2027', '15:05', 'Dom', 'Segunda-feira', '25/12/2026'], word: 'amanhã', words: ['Hoje', 'depois de amanhã', 'anteontem', '25/12', '25 de dezembro', '3 de jan. de 2027 15:00', '25/12/2026', '3 de março', '12/25'],
         loose: ['25 de dez. de 2026', '3 de mar. de 2027 09:05', '25/12/2026', '31/2/2026'], slash: ['Título', 'titulo'], colors: ['vermelho', 'fundo azul', 'azul fundo', 'fundo verde', 'padrão'], lang: /Idioma/ }],
+      ['ro-RO', 'ro', { dates: ['decembrie 2026', '25 dec.', '3 ian. 2027', '15:05', 'Dum', 'Luni', '25.12.2026'], word: 'mâine', words: ['Azi', 'poimâine', 'alaltăieri', '25.12', '25 decembrie', '3 ian. 2027 15:00', '25.12.2026', '3 martie', '12/25'],
+        loose: ['25 dec. 2026', '3 mar. 2027 09:05', '25.12.2026', '31.2.2026'], slash: ['Casetă', 'caseta'], colors: ['roșu', 'fundal albastru', 'albastru fundal', 'fundal verde', 'implicit'], lang: /Limbă|Limba/ }],
     ]) {
       const W = await open(locale)
       const E = (x) => W.ev((x) => window.__ev(x), x)
@@ -408,6 +410,11 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       await W.page.keyboard.press('Enter'); await W.w(250)
       const chip = await W.ev(() => [((document.querySelector('[data-edit="b1"] time') || {}).textContent) || null, window.__ev("tt('내일')")])
       eq(`${lang}: @${C.word} → tomorrow chip`, chip[0], chip[1])
+      if (lang === 'ro') {
+        // 복수형 셋: 1 · 2~19(0 · 101~119) · 20부터는 de
+        eq('ro: 복수형', await E("(() => { const k = Object.keys(I18N.ro).find((x) => x.includes('{n}') && I18N.ro[x] && I18N.ro[x].few && / de /.test(I18N.ro[x].other)), v = I18N.ro[k]; return [0, 1, 2, 19, 20, 101, 120].map((n) => { const s = tt(k, { n }); return ['one', 'few', 'other'].find((c) => v[c].replace(/\\{n\\}/g, n) === s) }) })()"), ['few', 'one', 'few', 'few', 'other', 'few', 'other'])
+        eq('ro: formatDate', await E("['LL', 'LLLL', 'MMM', 'ddd', 'Do'].map((f) => FX.formatdate([new Date(2026, 11, 25, 15, 5), f]))"), ['25 decembrie 2026', 'vineri, 25 decembrie 2026 15:05', 'dec.', 'Vin', '25'])
+      }
       const st = await settingsTexts(W)
       ok(C.lang.test(st.general) && !settingsHangul(st).length, `${lang}: settings window has no Hangul`, settingsHangul(st).slice(0, 12))
       for (const v of ['Board', 'Calendar']) {

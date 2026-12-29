@@ -190,12 +190,12 @@ function aiHelloEl() {
   const ask = (q) => () => aiSend(q)
   const fill = (q) => () => { AC.p.input.value = q; aiAutosize(); aiPaintSend(); AC.p.input.focus(); AC.p.input.setSelectionRange(q.length, q.length) }
   // 한국어 · 영어 화면: 페이지가 대부분 한국어면 영어로, 아니면 한국어로 옮기자고 한다(언어 이름과 요청 문장은 화면 언어로).
-  // 중국어 · 일본어 · 아랍어 · 히브리어 · 독일어 · 포르투갈어 화면: 페이지가 이미 그 글자로 쓰였으면 영어로, 아니면 화면 언어로
+  // 중국어 · 일본어 · 아랍어 · 히브리어 · 독일어 · 포르투갈어 · 루마니아어 화면: 페이지가 이미 그 글자로 쓰였으면 영어로, 아니면 화면 언어로
   const text = cur ? (cur.title || '') + ' ' + (cur.blocks || []).map(blockPlain).join(' ') : ''
   const own = { zh: [/[\u4e00-\u9fff]/g, tt('중국어')], ja: [/[\u3040-\u30ff\u4e00-\u9fff]/g, tt('일본어')],
     ar: [/[\u0600-\u06ff\u0750-\u077f]/g, tt('아랍어')], he: [/[\u0590-\u05ff]/g, tt('히브리어')],
-    de: [AI_WORDS_DE, tt('독일어')], pt: [AI_WORDS_PT, tt('포르투갈어')] }[UI_LANG]
-  const lang = own ? ((UI_LANG === 'de' || UI_LANG === 'pt' ? aiHasWords(text, own[0]) : aiMostlyIn(text, own[0])) ? tt('영어') : own[1]) : cur && aiMostlyKorean(text) ? tt('영어') : tt('한국어')
+    de: [AI_WORDS_DE, tt('독일어')], pt: [AI_WORDS_PT, tt('포르투갈어')], ro: [AI_WORDS_RO, tt('루마니아어')] }[UI_LANG]
+  const lang = own ? ((['de', 'pt', 'ro'].includes(UI_LANG) ? aiHasWords(text, own[0]) : aiMostlyIn(text, own[0])) ? tt('영어') : own[1]) : cur && aiMostlyKorean(text) ? tt('영어') : tt('한국어')
   const list = hasText ? [
     sug(svgIcon('text'), tt('이 페이지 요약하기'), ask(tt('이 페이지를 요약해 줘.'))),
     sug(svgIcon('message-circle-question-mark'), tt('이 페이지에 대해 질문하기'), () => AC.p.input.focus()),
@@ -227,6 +227,7 @@ const aiMostlyIn = (t, re) => { const n = (t.match(re) || []).length, other = (t
 // 로마자를 쓰는 화면 언어: 그 언어에서 자주 쓰는 낱말이 열두 낱말에 하나 넘게 나오면 그 언어로 쓴 글로 본다
 const AI_WORDS_DE = /^(der|die|das|und|ist|nicht|ein|eine|einen|zu|zum|zur|mit|für|von|auf|im|den|dem|sich|auch|wird|werden|du|ich|wir)$/i
 const AI_WORDS_PT = /^(o|os|as|um|uma|de|do|da|dos|das|e|é|que|não|para|com|em|no|na|por|se|está|você|são|ou|ao)$/i
+const AI_WORDS_RO = /^(și|în|la|pe|cu|de|din|pentru|este|sunt|nu|un|o|că|să|se|care|sau|al|ale|prin|mai)$/i
 const aiHasWords = (t, re) => { const w = t.match(/\p{L}+/gu) || []; return w.length > 0 && w.filter((x) => re.test(x)).length * 12 >= w.length }
 function aiUserEl(m) {
   const ctx = Array.isArray(m.ctx) && m.ctx.length ? h('div', { class: 'ai-uctx' }, m.ctx.map((c) => h('span', null, svgIcon('file-text'), c.title || tt('제목 없음')))) : null

@@ -1061,6 +1061,7 @@ I18N.de = {
   '히브리어': 'Hebräisch',
   '독일어': 'Deutsch',
   '포르투갈어': 'Portugiesisch',
+  '루마니아어': 'Rumänisch',
   '영어': 'Englisch',
   '한국어': 'Koreanisch',
   '이 페이지 요약하기': 'Diese Seite zusammenfassen',

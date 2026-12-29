@@ -73,13 +73,14 @@ function decorateDates(root, edit = S.mode === 'edit') {
  *  영어 today/tomorrow/yesterday · Dec 25 · December 25 · Dec 25, 2026, 중국어 今天/明天/昨天/后天/前天 · 12月25日 · 2026年12月25日,
  *  일본어 今日/明日/昨日/明後日/一昨日(가나 きょう/あした/あす/きのう/あさって/おととい도) · 12月25日,
  *  아랍어 اليوم/غدًا/أمس/بعد غد/أول أمس · 25 ديسمبر, 히브리어 היום/מחר/אתמול/מחרתיים/שלשום · 25 בדצמבר,
- *  독일어 heute/morgen/gestern/übermorgen/vorgestern · 25. Dezember · 25. Dez. 2026, 포르투갈어 hoje/amanhã/ontem/depois de amanhã/anteontem · 25 de dezembro
+ *  독일어 heute/morgen/gestern/übermorgen/vorgestern · 25. Dezember · 25. Dez. 2026, 포르투갈어 hoje/amanhã/ontem/depois de amanhã/anteontem · 25 de dezembro,
+ *  루마니아어 azi/astăzi/mâine/ieri/poimâine/alaltăieri · 25 decembrie
  *  — 화면 언어와 상관없이 모두 알아듣는다(악센트는 없어도 된다). 뒤에 " 15:00"을 붙일 수 있다.
- *  숫자만 쓴 12/25는 달/일이고, 독일어 · 포르투갈어 화면에서는 일/달(25.12. · 25/12)이다(그렇게 읽을 수 없으면 달/일). */
-// [한국어, 날 수, 영어, 중국어, 일본어(띄어 쓴 여러 낱말), 아랍어 · 히브리어 · 독일어 · 포르투갈어('|'로 나눈 여러 낱말 — 낱말 안에 띄어쓰기가 있다. 라틴 글자는 악센트 없이)]
-const DAY_WORDS = [['오늘', 0, 'today', '今天', '今日 きょう', 'اليوم|היום|heute|hoje'], ['내일', 1, 'tomorrow', '明天', '明日 あした あす', 'غدا|غدًا|מחר|morgen|amanha'], // i18n-ignore — 입력을 알아듣는 낱말
-  ['어제', -1, 'yesterday', '昨天', '昨日 きのう', 'أمس|امس|البارحة|אתמול|gestern|ontem'], // i18n-ignore — 입력을 알아듣는 낱말
-  ['모레', 2, '', '后天', '明後日 あさって', 'بعد غد|بعد الغد|מחרתיים|ubermorgen|uebermorgen|depois de amanha'], ['그저께', -2, '', '前天', '一昨日 おととい', 'أول أمس|اول امس|أول من أمس|שלשום|vorgestern|anteontem']] // i18n-ignore — 입력을 알아듣는 낱말
+ *  숫자만 쓴 12/25는 달/일이고, 독일어 · 포르투갈어 · 루마니아어 화면에서는 일/달(25.12. · 25/12)이다(그렇게 읽을 수 없으면 달/일). */
+// [한국어, 날 수, 영어, 중국어, 일본어(띄어 쓴 여러 낱말), 아랍어 · 히브리어 · 독일어 · 포르투갈어 · 루마니아어('|'로 나눈 여러 낱말 — 낱말 안에 띄어쓰기가 있다. 라틴 글자는 악센트 없이)]
+const DAY_WORDS = [['오늘', 0, 'today', '今天', '今日 きょう', 'اليوم|היום|heute|hoje|azi|astazi'], ['내일', 1, 'tomorrow', '明天', '明日 あした あす', 'غدا|غدًا|מחר|morgen|amanha|maine'], // i18n-ignore — 입력을 알아듣는 낱말
+  ['어제', -1, 'yesterday', '昨天', '昨日 きのう', 'أمس|امس|البارحة|אתמול|gestern|ontem|ieri'], // i18n-ignore — 입력을 알아듣는 낱말
+  ['모레', 2, '', '后天', '明後日 あさって', 'بعد غد|بعد الغد|מחרתיים|ubermorgen|uebermorgen|depois de amanha|poimaine'], ['그저께', -2, '', '前天', '一昨日 おととい', 'أول أمس|اول امس|أول من أمس|שלשום|vorgestern|anteontem|alaltaieri']] // i18n-ignore — 입력을 알아듣는 낱말
 const dayWordsMore = (w) => (w[5] ? w[5].split('|') : [])
 /** 메뉴에 보일 이름(DAY_WORDS의 날 수 → 화면 언어) */
 const dayWordLabel = (d) => (d === 0 ? tt('오늘') : d === 1 ? tt('내일') : d === -1 ? tt('어제') : d === 2 ? tt('모레') : tt('그저께'))

@@ -10,7 +10,7 @@ const STT_PROVIDERS = {
   local: { name: tt('로컬 서버'), base: '', model: 'whisper-1', local: true },
 }
 const STT_IDS = Object.keys(STT_PROVIDERS)
-const STT_LANGS = ['ko', 'en', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'it', 'ru', 'vi', 'th', 'id', 'ar', 'he']
+const STT_LANGS = ['ko', 'en', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'ro', 'it', 'ru', 'vi', 'th', 'id', 'ar', 'he']
 const STT_WAIT = { cloud: 180000, local: 1800000, retry: 2000 } // 요청 하나의 시간 제한 · 다시 보내기 전 쉬는 시간(ms)
 
 function sttSettings() {
