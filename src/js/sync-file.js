@@ -135,6 +135,7 @@ function openConnMenu() {
       } }
         : { label: tt('파일 연결 끊기'), icon: '⛓', hint: hd.name, action: () => { disconnect(true); toast(tt('파일 연결을 끊었습니다')) } },
     cloudFromFileMenuItem(),
+    typeof splitSyncMenuItem === 'function' && splitSyncMenuItem(),
     hd.cloud && cloudAutoMenuItem(),
     ...cloudCopyMenuItems(),
     ...(hd.dav ? mirrorMenuItems() : []),

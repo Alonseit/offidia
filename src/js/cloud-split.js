@@ -376,3 +376,87 @@ const SPLIT_API = {
 }
 
 window.offidiaSplit = Object.freeze(SPLIT_API)
+
+function splitSyncMenuItem() {
+  const st = SPLIT_API.status()
+  return {
+    label: 'Split sync (Google Drive)…',
+    icon: 'folder',
+    hint: st.connected ? `${st.remoteAssetCount || 0} assets · doc.json` : 'doc.json + assets/',
+    action: () => void openSplitSyncDialog(),
+  }
+}
+
+async function openSplitSyncDialog() {
+  const loggedIn = !!cloudAuth('gdrive')
+  const st = SPLIT_API.status()
+  const folderInput = h('input', { type: 'text', placeholder: 'Google Drive folderId…', value: st.connected ? st.folderId : '' })
+  const statusEl = h('p', { class: 'x-note' },
+    !loggedIn ? 'Primero inicia sesión en Google Drive desde "Conectar a la nube / archivo / WebDAV…".'
+      : st.connected ? `Conectado · folderId: ${st.folderId} · assets: ${st.remoteAssetCount || 0} · rev: ${st.lastRev || '—'}`
+      : 'Sin conectar. Puedes subir este documento como carpeta (doc.json + assets/) o conectar a un folderId existente.')
+  const progressEl = h('p', { class: 'x-note', style: 'min-height:1.2em' }, '')
+
+  const body = h('div', { class: 'x-form cl-form' },
+    statusEl,
+    h('label', { class: 'cl-field' }, h('span', null, 'Folder ID (para conectar a una carpeta existente)'), folderInput),
+    progressEl,
+  )
+
+  const actions = !loggedIn
+    ? [{ label: 'Cerrar', value: null, primary: true }]
+    : st.connected
+      ? [
+          { label: 'Cerrar', value: null },
+          { label: 'Limpiar caché', value: 'clear' },
+          { label: 'Desconectar', value: 'disconnect' },
+          { label: 'Pull', value: 'pull' },
+          { label: 'Push', value: 'push', primary: true },
+        ]
+      : [
+          { label: 'Cerrar', value: null },
+          { label: 'Conectar ID', value: 'connect' },
+          { label: 'Inicializar y subir', value: 'init', primary: true },
+        ]
+
+  const choice = await modal({
+    title: 'Split sync · Google Drive (doc.json + assets/)',
+    body,
+    actions,
+  })
+  if (!choice) return
+
+  const onProgress = (p) => {
+    const msg = `Sincronizando ${p.stage}: ${p.done}/${p.total}…`
+    progressEl.textContent = msg
+    if (p.done === 1 || p.done % 10 === 0 || p.done === p.total) toast(msg, 2500)
+  }
+
+  try {
+    if (choice === 'init') {
+      toast('Creando carpeta y subiendo doc.json + assets/…', 4000)
+      const r = await SPLIT_API.init(undefined)
+      toast(`Split sync listo: ${r.uploadedAssets}/${r.totalAssets} assets subidos · doc.json ${(r.docBytes / 1024 / 1024).toFixed(2)} MB`, 6000)
+    } else if (choice === 'connect') {
+      const id = folderInput.value.trim()
+      if (!id) { toast('Introduce un folderId válido', 4000); return }
+      toast('Conectando a carpeta de Google Drive…', 4000)
+      const r = await SPLIT_API.connect(id)
+      toast(r.skipped ? 'Sin cambios en remoto (caché al día)' : `Descargado: ${r.downloadedAssets} assets nuevos · ${r.cachedHits} desde caché`, 6000)
+    } else if (choice === 'pull') {
+      const r = await SPLIT_API.pull({ onProgress })
+      toast(r.skipped ? 'Sin cambios en remoto (0 bytes descargados)' : `Pull completado: ${r.downloadedAssets} assets nuevos · ${r.cachedHits} desde caché`, 6000)
+    } else if (choice === 'push') {
+      const r = await SPLIT_API.push({ onProgress })
+      toast(`Push completado: ${r.uploadedAssets} assets nuevos · doc.json ${(r.docBytes / 1024 / 1024).toFixed(2)} MB`, 6000)
+    } else if (choice === 'clear') {
+      await SPLIT_API.clearCache()
+      toast('Caché local (IndexedDB) limpiada', 4000)
+    } else if (choice === 'disconnect') {
+      await SPLIT_API.disconnect(false)
+      toast('Desconectado de split sync (caché conservada)', 4000)
+    }
+  } catch (err) {
+    toast(`Split sync error: ${err && err.message ? err.message : String(err)}`, 7000)
+  }
+}

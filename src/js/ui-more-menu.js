@@ -171,6 +171,7 @@ function openDocumentMenu(anchor) {
       const connections = window.offidiaMobile.connectionMenu()
       openMenu(rect, connections.filter(Boolean), { keyboard: true, cls: 'doc-menu' })
     } },
+    typeof splitSyncMenuItem === 'function' && splitSyncMenuItem(),
   ]
   if (window.offidiaMobile) items.push(...window.offidiaMobile.documentMenu())
   const opened = openMenu(rect, items.filter(Boolean), { keyboard: true, cls: 'doc-menu', minWidth: ui.sidebar.offsetWidth - 16,
