@@ -198,6 +198,7 @@ I18N.de = {
   '문서 아이콘 추가': 'Dokumentsymbol hinzufügen',
   '문서 아이콘': 'Dokumentsymbol',
   '완료': 'Fertig',
+  '👓 읽기': '👓 Lesen',
   '✏️ 편집': '✏️ Bearbeiten',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'In den Ansichtsmodus wechseln (Änderungen werden bereits gespeichert)',
   '편집 모드 — 이 파일에 실시간 저장': 'Bearbeitungsmodus – speichert in Echtzeit in dieser Datei',
