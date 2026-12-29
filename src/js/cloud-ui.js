@@ -1,7 +1,7 @@
 // ---- 클라우드 저장: 연결 대화상자, 로그인, 파일 고르기, 메뉴 --------------------------------
 // 흐름: 저장할 곳 고르기(드롭다운 · 처음이면 앱 키) → 로그인(한 번) → 쓸 파일 고르기(새로 올리기 또는 다른 기기에서 올린 파일)
 //   → adopt로 저장 대상으로 삼는다. 이어 둔 파일이 있으면(link) 로그인만 다시 하고 그 파일에 잇는다.
-const CLOUD_IDS = ['dropbox', 'gdrive']
+const CLOUD_IDS = ['dropbox', 'gdrive', 'onedrive']
 const CLOUD_LAST = 'offidia:cloud-last'
 const cloudWhen = (ms) => (ms ? new Date(ms).toLocaleString(UI_DATE_LOCALE) : '')
 const cloudSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB')
