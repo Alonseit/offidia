@@ -193,7 +193,26 @@ function cloudRemember(hd, auto) {
   const old = cloudLink(), same = !!(old && old.p === hd.cloud && old.id === hd.ref.id)
   const on = auto != null ? !!auto : !!(same && old.auto)
   linkWrite(cloudLinkKey(), { p: hd.cloud, id: hd.ref.id, name: hd.name, ...(hd.ref.path ? { path: hd.ref.path } : null), ...(on ? { auto: true } : null),
-    ...(same && old.mirror ? { mirror: true } : null), ...(same && old.ahead ? { ahead: true } : null), ...(same && old.fp ? { fp: old.fp } : null) })
+    ...(same && old.mirror ? { mirror: true } : null), ...(same && old.ahead ? { ahead: true } : null), ...(same && old.fp ? { fp: old.fp } : null),
+    ...(same && old.rev ? { rev: old.rev } : null), ...(same && old.revFp ? { revFp: old.revFp } : null) })
+}
+/** Record last synced remote revision + local document body hash so startup can skip re-downloading unchanged files. */
+function cloudRememberRev(hd, rev, body) {
+  if (!hd || !hd.cloud || !rev || body == null) return
+  const l = cloudLink()
+  if (!l || l.p !== hd.cloud || l.id !== hd.ref.id) return
+  const revFp = mirrorHash(body)
+  if (l.rev === rev && l.revFp === revFp) return
+  linkWrite(cloudLinkKey(), { ...l, rev, revFp })
+}
+/** True when remote stat().rev and the opened HTML document body both match the last synced state. */
+function cloudCanSkipDownload(hd, file, link) {
+  if (!hd || !hd.cloud || !file || !file.rev || !link || !link.rev || !link.revFp) return false
+  if (file.rev !== link.rev) return false
+  if (dirty() || cloudLocalAhead(hd) || mirrorFileEdited(hd)) return false
+  if (S.doc && cloudHome && S.doc.docId !== cloudHome) return false
+  const ownBody = encBootPlain ?? BOOT_BLOCK
+  return ownBody != null && mirrorHash(ownBody) === link.revFp
 }
 function cloudSetAuto(on) {
   const l = cloudLink()
@@ -289,7 +308,8 @@ async function cloudResumeRun(job) {
   const hd = cloudHandle(link.p, link, sig)
   hd.onStep = (step, size, prog) => cloudBusyBar(link, step, size, prog)
   cloudBusyBar(link, 'stat')
-  try { await hd.getFile() } catch (e) {
+  let file
+  try { file = await hd.getFile() } catch (e) {
     if (sig.aborted) return null
     if (e && e.name === 'NotAllowedError') {
       if (interactive) return relogin()
@@ -301,6 +321,26 @@ async function cloudResumeRun(job) {
   }
   if (sig.aborted) return null
   if (F.handle) return quiet(false) // 기다리는 동안 다른 연결이 생겼다
+  if (cloudCanSkipDownload(hd, file, link)) {
+    disconnect(false)
+    F.handle = hd
+    F.shell = pristineShell()
+    F.stamp = F.seen = stampOf(file)
+    F.lastBody = encBootPlain ?? BOOT_BLOCK
+    F.lastAssets = typeof BOOT_ASSETS === 'object' && BOOT_ASSETS ? BOOT_ASSETS : null
+    F.lastPlugins = pluginKey(PLG.list)
+    F.size = file.size || 0
+    F.own = false
+    hd.signal = null; hd.onStep = null
+    startPolling()
+    renderStatus()
+    quiet()
+    cloudRemember(hd)
+    toast(tt('{target}에 연결했습니다 (변경 없음 · 다운로드 생략)', { target: handleLabel(hd) }), 3500)
+    cloudResumed(job)
+    void mirrorResume(interactive)
+    return true
+  }
   const before = S.doc // 클라우드의 내용을 불러오면 문서가 바뀐다(adopt → applyDisk)
   const ok = await adopt(hd, interactive, true)
   hd.signal = null; hd.onStep = null // 여기부터는 저장 · 감시: [중단]과 상관없다

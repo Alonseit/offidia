@@ -112,6 +112,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   void persistHandle(handle)
   startPolling()
   renderStatus()
+  if (handle.cloud && action !== 'overwrite' && file && file.rev) cloudRememberRev(handle, file.rev, block)
   if (dirty()) flush()
   void updRaiseRemote(handle) // 클라우드 · WebDAV 파일의 앱이 옛 버전이면 지금 앱으로(app-update.js)
   // 무엇을 했는지 알린다. 클라우드는 부르는 쪽(cloud-ui.js · cloud-core.js)이 알리고, 기억한 이 파일에 말없이 다시 이은 것은 알리지 않는다

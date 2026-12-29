@@ -191,6 +191,7 @@ async function writeNow() {
     F.savedAt = new Date()
     if (S.rev === rev) { S.savedRev = rev; F.firstPending = 0; clearDraft() } // 쓰는 동안 들어온 변경은 다음 쓰기로(임시본도 그때 지운다)
     if (mirrorRemote(handle)) mirrorCloudSaved() // 이 HTML 파일이 클라우드보다 앞서 있던 것을 걷는다(cloud-mirror.js)
+    if (handle.cloud && after && after.rev) cloudRememberRev(handle, after.rev, o.body)
     docSizeSeen(o.size) // 문서 하나에 담을 수 있는 크기에 가까우면 알린다(doc-split.js)
   } catch (err) {
     if (F.handle !== handle) return
