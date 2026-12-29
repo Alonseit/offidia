@@ -141,7 +141,8 @@ function scanFile(name, src) {
       const t = toks[k]
       if (t.type === 'ident' && (t.v === 'tt' || t.v === 'ttParts') && toks[k + 1] && toks[k + 1].v === '(') {
         const prev = toks[k - 1]
-        if (prev && (prev.v === '.' || (prev.type === 'ident' && prev.v === 'function'))) continue
+        const viaRenderer = prev && prev.v === '.' && toks[k - 2] && toks[k - 2].v === 'renderer' // mobile/viewer.js 의 renderer.tt()
+        if (prev && ((prev.v === '.' && !viaRenderer) || (prev.type === 'ident' && prev.v === 'function'))) continue
         const a = toks[k + 2]
         const where = `${name}:${lineOf(src, t.s)}`
         if (ignored(t.s)) continue // 받은 원문을 넘기는 감싸개(ttParts 안의 tt 등)
@@ -310,12 +311,13 @@ export function i18nReport(srcDir) {
     for (const c of r.calls) { if (!keys.has(c.key)) keys.set(c.key, []); keys.get(c.key).push(`${f}:${c.line}`) }
     for (const l of r.loose) loose.push({ file: f, ...l })
   }
-  // mobile/viewer.js 도 renderer.tt() 로 앱 사전을 쓴다. 부른 원문만 키에 넣어 --sync 가 지우지 않게 한다.
+  // mobile/viewer.js(Android 앱)도 앱 사전을 쓴다. src/js 의 파일과 똑같이 본다: 부른 원문(tt · renderer.tt)과 감싸지 않은 한글
   const mobileViewer = path.join(path.dirname(srcDir), 'mobile', 'viewer.js')
   if (fs.existsSync(mobileViewer)) {
     const r = scanFile('mobile/viewer.js', fs.readFileSync(mobileViewer, 'utf8'))
     errors.push(...r.errors)
     for (const c of r.calls) { if (!keys.has(c.key)) keys.set(c.key, []); keys.get(c.key).push(`mobile/viewer.js:${c.line}`) }
+    for (const l of r.loose) loose.push({ file: 'mobile/viewer.js', ...l })
   }
   const catalogs = loadCatalogs(jsDir)
   const langs = {}
