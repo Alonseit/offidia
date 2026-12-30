@@ -268,7 +268,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
         return { before, after: [S.doc.title, S.doc.pages[0].title, !!F.handle, S.carried, ui.discardBtn.hidden, S.mode, dirty(), S.undo.length] }
       })()`)
       eq('이어 온 문서: [버리기]가 보이고, 누르면 연결을 끊고 이 파일의 (영어) 데모로 돌아간다', carried,
-        { before: ['offidia 데모', 'demo.html', false, '👓 Read'], after: ['offidia demo', 'Getting started', false, null, true, 'view', false, 0] })
+        { before: ['offidia 데모', 'demo.html', false, 'Read'], after: ['offidia demo', 'Getting started', false, null, true, 'view', false, 0] })
       ok(!T.errs.length, 'carried: no console errors', T.errs)
       await T.ctx.close()
     }

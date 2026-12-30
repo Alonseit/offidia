@@ -262,7 +262,7 @@ const errs = []
   await page.keyboard.press('Control+Alt+KeyE')
   await page.waitForFunction(() => offidia.status().mode === 'edit')
   const editModeBtn = await modeBtn()
-  ok(await ev(() => document.body.classList.contains('editing')) && editModeBtn.text === '👓 읽기', 'Ctrl+Alt+E in view mode: back to edit mode', editModeBtn)
+  ok(await ev(() => document.body.classList.contains('editing')) && editModeBtn.text === '읽기', 'Ctrl+Alt+E in view mode: back to edit mode', editModeBtn)
   ok(Math.abs(editModeBtn.width - viewModeBtn.width) < 0.5 && editModeBtn.bg === viewModeBtn.bg, 'mode button: same width and no accent background in edit mode', { viewModeBtn, editModeBtn })
   await page.click(`.blk[data-id="${sb[0].id}"] .txt`); await page.keyboard.press('End')
   for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace')

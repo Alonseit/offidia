@@ -269,7 +269,7 @@ function renderAll() {
   if (S.mode !== 'edit' || !ui.wsName.isContentEditable) endDocRename()
   else ui.wsName.textContent = S.doc.title
   renderWsIcon()
-  const modeEdit = tt('✏️ 편집'), modeRead = tt('👓 읽기')
+  const modeEdit = tt('✏️ 편집'), modeRead = tt('읽기')
   ui.modeBtn.textContent = S.mode === 'edit' ? modeRead : modeEdit
   ui.modeBtn.dataset.edit = modeEdit
   ui.modeBtn.dataset.read = modeRead

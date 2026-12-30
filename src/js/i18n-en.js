@@ -198,7 +198,7 @@ I18N.en = {
   '문서 아이콘 추가': 'Add workspace icon',
   '문서 아이콘': 'Workspace icon',
   '완료': 'Done',
-  '👓 읽기': '👓 Read',
+  '읽기': 'Read',
   '✏️ 편집': '✏️ Edit',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Switch to view mode (edits are already being saved)',
   '편집 모드 — 이 파일에 실시간 저장': 'Edit mode — saves to this file in real time',

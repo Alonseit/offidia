@@ -196,7 +196,7 @@ I18N.fr = {
   '문서 아이콘 추가': "Ajouter une icône d'espace de travail",
   '문서 아이콘': "Icône de l'espace de travail",
   '완료': 'Terminé',
-  '👓 읽기': '👓 Lire',
+  '읽기': 'Lire',
   '✏️ 편집': '✏️ Modifier',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Passer en mode lecture (les modifications sont déjà enregistrées)',
   '편집 모드 — 이 파일에 실시간 저장': 'Mode édition — enregistre dans ce fichier en temps réel',
