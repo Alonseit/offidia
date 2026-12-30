@@ -199,6 +199,7 @@ I18N.ro = {
   '문서 아이콘 추가': 'Adaugă o pictogramă documentului',
   '문서 아이콘': 'Pictograma documentului',
   '완료': 'Gata',
+  '읽기': 'Citește',
   '✏️ 편집': '✏️ Editează',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Treci la modul de vizualizare (modificările se salvează deja)',
   '편집 모드 — 이 파일에 실시간 저장': 'Mod de editare — salvează în acest fișier în timp real',

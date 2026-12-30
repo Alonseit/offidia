@@ -199,6 +199,7 @@ I18N.es = {
   '문서 아이콘 추가': 'Añadir icono del espacio de trabajo',
   '문서 아이콘': 'Icono del espacio de trabajo',
   '완료': 'Listo',
+  '읽기': 'Leer',
   '✏️ 편집': '✏️ Editar',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Cambiar a modo de lectura (los cambios ya se están guardando)',
   '편집 모드 — 이 파일에 실시간 저장': 'Modo de edición: guarda en este archivo en tiempo real',
