@@ -67,9 +67,9 @@ function showGutter(row, at = null) {
     if (gutterId === b.id && !ui.gutter.hidden && ui.gutter.dataset.at === b.id) return
     gutterId = b.id
     ui.gutter.dataset.at = b.id
+    ui.gutter.hidden = false
     ui.gutter.style.top = Math.round(at.clientY - 12 - sc.top + ui.scroller.scrollTop) + 'px'
     ui.gutter.style.left = Math.round(gutterX(row, 0, sc) - sc.left + ui.scroller.scrollLeft) + 'px'
-    ui.gutter.hidden = false
     return
   }
   delete ui.gutter.dataset.at
@@ -84,15 +84,15 @@ function showGutter(row, at = null) {
   else if (t) { const cs = getComputedStyle(t); mid = t.getBoundingClientRect().top + (parseFloat(cs.paddingTop) + (parseFloat(cs.lineHeight) || 24) / 2) * scale }
   // 들여쓰기는 블록 방향의 시작 쪽에 생긴다: 블록과 화면의 방향이 같을 때만 손잡이를 들여쓴 자리로 옮긴다
   const ind = isRtlEl(row) === UI_RTL ? (parseFloat(row.style.getPropertyValue('--indent')) || 0) * 26 * scale : 0
+  ui.gutter.hidden = false
   const left = gutterX(row, ind, sc)
   ui.gutter.style.top = Math.round(mid - 12 - sc.top + ui.scroller.scrollTop) + 'px'
   ui.gutter.style.left = Math.round(left - sc.left + ui.scroller.scrollLeft) + 'px'
-  ui.gutter.hidden = false
 }
-/** 손잡이(+ ⋮⋮, 너비 44)의 왼쪽 x: 화면 방향의 시작 쪽 바깥(왼쪽에서 오른쪽 화면은 블록 왼쪽, 아랍어 · 히브리어 화면은 오른쪽) */
+/** 손잡이(+ ⋮⋮)의 왼쪽 x. 너비는 마우스 화면 44, 세로로 쌓는 터치 화면 22라서 잰다(보이는 상태에서 부를 것): 화면 방향의 시작 쪽 바깥(왼쪽에서 오른쪽 화면은 블록 왼쪽, 아랍어 · 히브리어 화면은 오른쪽) */
 function gutterX(row, ind, sc) {
-  const r = row.getBoundingClientRect()
-  return UI_RTL ? Math.min(sc.right - 46, r.right - ind + 4) : Math.max(sc.left + 2, r.left + ind - 48)
+  const r = row.getBoundingClientRect(), w = ui.gutter.offsetWidth
+  return UI_RTL ? Math.min(sc.right - w - 2, r.right - ind + 4) : Math.max(sc.left + 2, r.left + ind - w - 4)
 }
 function hideGutter() {
   if (!ui.gutter || BD) return

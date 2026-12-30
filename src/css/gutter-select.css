@@ -5,11 +5,11 @@
 .gutter .g-handle{cursor:grab;font-size:13px;letter-spacing:-2px;touch-action:none}
 .gutter .g-add:hover,.gutter .g-handle:hover,.gutter.active .g-handle{background:var(--hover);color:var(--muted)}
 
-/* 모바일: 버튼을 수직으로 쌓기, +와 ⋮⋮ 위치 교환 */
+/* 모바일: 버튼을 수직으로 쌓기, +와 ⋮⋮ 위치 교환. 위 여백 1px + 단추 절반 11px = 12px: ⋮⋮의 가운데가 첫 줄 가운데에 온다(ui-gutter.js) */
 @media (hover:none){
-  .gutter{flex-direction:column;height:auto;width:22px;padding:4px 0;gap:4px}
+  .gutter{flex-direction:column;height:auto;width:22px;padding:1px 0;gap:4px}
   .gutter .g-add,.gutter .g-handle{width:22px;height:22px}
-  .gutter .g-handle{order:0; font-size:12px}
+  .gutter .g-handle{order:0;font-size:12px}
   .gutter .g-add{order:1}
 }
 .drop-line{position:fixed;z-index:60;height:4px;background:var(--accent);opacity:.6;border-radius:2px;pointer-events:none}
