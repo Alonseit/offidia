@@ -68,6 +68,13 @@ function elDirOf(el) {
   }
   return null
 }
+/** 블록 글의 방향(정해 둔 b.dir이 먼저, 없으면 첫 글자, 글자가 없으면 null): 블록 밖에서 그 글을 보이는 곳(목차)이 블록과 같은 방향을 쓰게 한다 */
+function blockTextDir(b) {
+  if (TEXT_DIRS.includes(b.dir)) return b.dir
+  const d = INERT.createElement('div')
+  d.innerHTML = str(b.html)
+  return elDirOf(d)
+}
 /** el(data-dir-auto)의 dir을 src 요소의 글로 정한다. 글자가 없으면 dir을 지워 부모를 따르게 한다 */
 function setElDir(el, src) {
   const d = elDirOf(src)

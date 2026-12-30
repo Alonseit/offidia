@@ -298,7 +298,7 @@ function exportBlocksHtml(blocks, ctx) {
       case 'column': return list(n.kids)
       case 'toc': {
         const es = tocEntries(blocks), top = Math.min(3, ...es.map((e) => e.level))
-        return (es.length ? `<nav class="table_of_contents">${es.map((e) => `<a href="#b-${escapeHtml(e.id)}" style="margin-left:${(e.level - top) * 1.4}em">${escapeHtml(e.text)}</a>`).join('')}</nav>` : '') + kids(n)
+        return (es.length ? `<nav class="table_of_contents">${es.map((e) => `<a href="#b-${escapeHtml(e.id)}"${e.dir ? ` dir="${e.dir}"` : ''} style="margin-inline-start:${(e.level - top) * 1.4}em">${escapeHtml(e.text)}</a>`).join('')}</nav>` : '') + kids(n)
       }
       case 'breadcrumb': {
         const trail = ctx.page ? crumbTrail(ctx.page) : []
