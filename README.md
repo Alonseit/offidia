@@ -241,8 +241,17 @@ and leave the option out for a page on `localhost`. Each question runs in a temp
 Offidia's tools and the MCP servers and skills set up in OpenCode, and is deleted afterwards. OpenCode runs the MCP tools,
 and an approval card in Offidia asks before each call unless you allow them all for that chat. A skill asks the first time
 it loads in a chat. A tool or skill saved as always allowed in OpenCode is blocked here, because OpenCode would use it
-without asking. OpenCode's own shell and file tools are turned off, so a skill that runs commands or reads other files
-works only in part. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
+without asking.
+
+The AI can also run shell commands, search files and reach the web on the computer where OpenCode runs. Each call shows a
+card with the full command. To skip the card for things you use often, list them under **OpenCode** › **Shell and file
+allowlist**, one per line: a command such as `slackcli search` covers anything that starts the same way, and a folder such
+as `~/notes` covers reading and searching the files in it. Chained commands, pipes, redirection, `..` and symbolic links
+always ask. The list starts empty, stays in your browser and only applies to OpenCode; the other providers have no shell
+or file tools. OpenCode's built-in read and edit tools stay off, because turning them on would also turn on tools from
+OpenCode plugins that run without asking; the AI reads and edits files with shell commands instead. The same section shows
+the MCP servers and skills OpenCode has, with their status; change them in OpenCode. **Refresh** also asks OpenCode to try
+again to connect servers that failed. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
 folder if you do not want them. Tested with OpenCode 2.6.7; attaching the tools relies on an API that OpenCode marks as
 experimental.
 

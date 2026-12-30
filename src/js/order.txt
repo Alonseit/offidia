@@ -83,6 +83,7 @@ ai-providers.js
 ai-mcp.js
 ai-chat.js
 ai-opencode.js
+ai-opencode-access.js
 ai-agent.js
 ai-chat-panel.js
 ai-images.js
