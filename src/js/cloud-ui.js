@@ -326,7 +326,7 @@ function cloudAskBar(link) {
   showBanner('cloud-ask', [h('span', { class: 'cl-bar-ic' }, svgIcon('cloud')),
     // 연결된 동안은 클라우드에만 썼으므로 이 파일의 내용은 예전 것일 수 있다: 지금 화면이 무엇인지 밝힌다.
     // 이 파일에도 함께 저장해 왔으면(cloud-mirror.js) 이 기기에서 고친 데까지는 최신이고, 다른 기기의 변경은 이으면 불러온다
-    h('span', { class: 'grow' }, mirrorLinked(link)
+    h('span', { class: 'grow' }, mirrorLinked(link) || window.offidiaMobile
       ? ttParts('이 파일은 {target}에 이어져 있고, 편집 내용을 이 파일에도 함께 저장합니다. 연결하면 다른 기기에서 고친 내용도 불러옵니다.', { target: h('b', null, cloudTarget(link)) })
       : ttParts('이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 내용은 최신이 아닐 수 있습니다. 연결하면 최신 내용으로 바뀝니다.', { target: h('b', null, cloudTarget(link)) })),
     h('label', { class: 'cl-bar-check' }, auto, tt('다음부터 묻지 않고 연결')),
@@ -396,8 +396,8 @@ function cloudFromFileMenuItem() {
 function cloudAutoMenuItem() {
   const link = cloudLink()
   if (!link) return null
-  return { label: tt('열 때 클라우드에 바로 연결'), icon: 'refresh-cw', toggle: !!link.auto, hint: link.auto ? cloudTarget(link) : tt('끄면 열 때마다 먼저 묻습니다'), action: () => {
-    cloudSetAuto(!link.auto)
-    toast(link.auto ? tt('다음에 열 때는 클라우드에 연결할지 먼저 묻습니다') : tt('다음부터 열 때 묻지 않고 {target}에 연결합니다', { target: cloudTarget(link) }), 4000)
+  return { label: tt('열 때 클라우드에 바로 연결'), icon: 'refresh-cw', toggle: cloudAutoOn(link), hint: cloudAutoOn(link) ? cloudTarget(link) : tt('끄면 열 때마다 먼저 묻습니다'), action: () => {
+    cloudSetAuto(!cloudAutoOn(link))
+    toast(cloudAutoOn(link) ? tt('다음에 열 때는 클라우드에 연결할지 먼저 묻습니다') : tt('다음부터 열 때 묻지 않고 {target}에 연결합니다', { target: cloudTarget(link) }), 4000)
   } }
 }

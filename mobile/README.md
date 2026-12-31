@@ -4,7 +4,11 @@ The Capacitor app bundles the Offidia editor. Use **Edit** to edit a document or
 
 WebDAV accepts a direct HTTPS URL to an Offidia file. Basic authentication is optional. To connect a document already on the device, select it and use **이 문서를 WebDAV에 연결…** with the URL of the same Offidia document. Disconnecting keeps the local copy. Automatic sync checks for updates at startup, on foreground return, and every 30 seconds while the app is visible. Uploads to an existing URL use a strong ETag and conditional PUT. If the server version changes before upload, the app keeps the pending local edits and leaves the server file intact.
 
-The app stores document snapshots in private files and uses Capacitor Preferences for the library, current page, edit mode, and settings. Android Keystore protects the encryption key for WebDAV credentials. Dropbox and Google Drive appear in the shared Offidia menus. Their Android authentication and restart behavior, Android file exports, and background sync have not been verified.
+A document connected to Dropbox or Google Drive also has a copy on the device (`device-copy.js`). It opens from that copy, also offline, and the app then connects to the cloud file again without asking. Edits that did not reach the cloud stay in the copy and are uploaded on the next connection. If the cloud file changed too, the app asks which one to keep. Files the app writes to the cloud always contain the desktop HTML, not the app's own page.
+
+A document locked with a passphrase is encrypted on the device as well, and the app asks for the passphrase when it opens it. Locked documents have no reminder notifications, because a notification shows their text.
+
+The app stores document snapshots in private files and uses Capacitor Preferences for the library, current page, edit mode, and settings. Android Keystore protects the encryption key for WebDAV credentials. Dropbox and Google Drive appear in the shared Offidia menus. Android file exports and background sync have not been verified.
 
 From `mobile/` on Windows, with the Android SDK and Android CLI available:
 
@@ -22,7 +26,7 @@ The debug build accepts unauthenticated HTTP on `127.0.0.1` for an emulator fixt
 
 Date reminders arrive as Android notifications, also while the app is closed. There is no server: `viewer.js` hands the reminders of every document on the device to `OffidiaReminders.java`, and `ReminderReceiver.java` stores them, keeps an alarm for the earliest one, and sets the alarms again after a reboot, an app update, or a clock or time zone change. Tapping a notification opens its document, page, and block. Confirming a reminder in the app removes its notification.
 
-The app asks for the notification permission the first time you set a reminder in it. **Settings → General → Notifications** turns the notifications on or off. By default the alarms are inexact and can be some minutes late. Allow **Alarms & reminders** there to get them on time. A document you only opened through Dropbox or Google Drive, without a copy on the device, has no notifications.
+The app asks for the notification permission the first time you set a reminder in it. **Settings → General → Notifications** turns the notifications on or off. By default the alarms are inexact and can be some minutes late. Allow **Alarms & reminders** there to get them on time.
 
 ## Versions and updates
 

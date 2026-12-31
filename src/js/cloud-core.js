@@ -191,15 +191,21 @@ function cloudLink() { const l = linkRead(cloudLinkKey()); return isObj(l) && CL
  *  같은 파일이면 이 HTML 파일에도 함께 저장하기(mirror)와 이 파일이 앞서 있다는 표시(ahead) · 이 파일의 지문(fp)도 그대로 둔다(cloud-mirror.js) */
 function cloudRemember(hd, auto) {
   const old = cloudLink(), same = !!(old && old.p === hd.cloud && old.id === hd.ref.id)
+  if (window.offidiaMobile && S.doc.docId !== cloudHome) { // 앱에는 시작 HTML이 없다: 연결은 언제나 불러온 문서의 것으로 옮겨 적는다
+    if (same) linkWrite(cloudLinkKey(), null)
+    cloudHome = S.doc.docId
+  }
   const on = auto != null ? !!auto : !!(same && old.auto)
-  linkWrite(cloudLinkKey(), { p: hd.cloud, id: hd.ref.id, name: hd.name, ...(hd.ref.path ? { path: hd.ref.path } : null), ...(on ? { auto: true } : null),
+  linkWrite(cloudLinkKey(), { p: hd.cloud, id: hd.ref.id, name: hd.name, ...(hd.ref.path ? { path: hd.ref.path } : null), ...(on ? { auto: true } : same && old.auto === false ? { auto: false } : null),
     ...(same && old.mirror ? { mirror: true } : null), ...(same && old.ahead ? { ahead: true } : null), ...(same && old.fp ? { fp: old.fp } : null) })
 }
+/** 열 때 묻지 않고 잇는가. Android 앱은 기기 사본을 이어 쓰는 것이라 끄지 않았으면 묻지 않는다 */
+const cloudAutoOn = (l) => (window.offidiaMobile ? l.auto !== false : !!l.auto)
 function cloudSetAuto(on) {
   const l = cloudLink()
   if (!l) return
   const { auto, ...rest } = l
-  linkWrite(cloudLinkKey(), on ? { ...rest, auto: true } : rest)
+  linkWrite(cloudLinkKey(), on ? { ...rest, auto: true } : window.offidiaMobile ? { ...rest, auto: false } : rest)
 }
 function cloudForget() {
   linkWrite(cloudLinkKey(), null); mirrorForgetCarried()
@@ -238,6 +244,7 @@ function cloudReopenMark() {
 //   자동으로 잇던 것을 중단하면 auto를 지운다: 다음에 열 때는 다시 묻는다.
 // · 묻지 않고 잇다가 못 이으면(로그인 만료 · 오프라인 …) 띠에 이유와 [다시 시도]를 남긴다(cloudFailBar).
 let cloudDeclined = false // 이번에 "나중에" · [중단] · 닫기를 골랐다: 다시 온라인이 돼도 저절로 잇지 않는다
+let cloudOffline = false // 마지막으로 다시 잇지 못한 까닭이 네트워크였다
 let cloudWantEdit = false // 열 때 편집 모드였다: 이으면 편집 모드로 돌아간다
 /** 열 때(부팅 · 임시본을 고른 뒤): 이어 둔 클라우드 파일이 있으면 묻는다. 자동 연결을 허락했거나 앱이 다시 연 것이면 묻지 않고 잇는다 */
 function cloudStartup(wantEdit = false, interactive = false) {
@@ -246,7 +253,7 @@ function cloudStartup(wantEdit = false, interactive = false) {
   cloudWantEdit = wantEdit
   const again = !!cloudReopen && cloudReopen.p === link.p && cloudReopen.id === link.id // 앱이 다시 열기 전에 이 파일에 이어져 있었다(cloudReopenMark)
   cloudReopen = null
-  if (link.auto) void cloudResume(interactive, { auto: true })
+  if (cloudAutoOn(link)) void cloudResume(interactive, { auto: true })
   else if (again) void cloudResume(interactive) // 자동 연결을 허락한 것은 아니다: [중단]해도 설정은 그대로
   else cloudAskBar(link)
 }
@@ -289,8 +296,10 @@ async function cloudResumeRun(job) {
   const hd = cloudHandle(link.p, link, sig)
   hd.onStep = (step, size, prog) => cloudBusyBar(link, step, size, prog)
   cloudBusyBar(link, 'stat')
+  cloudOffline = false
   try { await hd.getFile() } catch (e) {
     if (sig.aborted) return null
+    cloudOffline = !!e && e.name === 'NetworkError'
     if (e && e.name === 'NotAllowedError') {
       if (interactive) return relogin()
       return fail(tt('{service} 로그인이 만료되었습니다', { service: P.name }), true)
@@ -315,7 +324,7 @@ async function cloudResumeRun(job) {
   toast(changed ? tt('{target}의 최신 내용을 불러왔습니다', { target: handleLabel(hd) }) : tt('{target}에 연결했습니다', { target: handleLabel(hd) }), 3500)
   cloudResumed(job)
   void mirrorResume(interactive) // 이 HTML 파일에도 함께 저장하기로 해 두었으면 다시 켠다(cloud-mirror.js)
-  if (S.doc.docId !== cloudHome && !bannerKind()) checkDraft() // 다른 문서를 불러왔다: 그 문서의 임시본도 살핀다
+  if ((window.offidiaMobile || S.doc.docId !== cloudHome) && !bannerKind()) checkDraft() // 다른 문서를 불러왔다: 그 문서의 임시본도 살핀다
   return true
 }
 /** 다시 이은 뒤: 띠에서 고른 "다음부터 묻지 않고 연결"을 남기고, 열 때 편집 모드였으면 돌아간다 */
@@ -342,7 +351,8 @@ function cloudAfterDraft(restored) {
   if (!F.handle && cloudLink()) cloudStartup(false, restored)
 }
 // 오프라인이라 자동 연결을 하지 못했으면, 다시 온라인이 될 때 잇는다(자동 연결일 때만 · 이번에 거절했으면 잇지 않음)
-addEventListener('online', () => {
-  const link = S.doc && ui.banner && !F.handle && !cloudDeclined && cloudLink()
-  if (link && link.auto && (!bannerKind() || bannerKind() === 'cloud-fail')) void cloudResume(false, { auto: true })
-})
+addEventListener('online', cloudRetry)
+function cloudRetry() {
+  const link = S.doc && ui.banner && !F.handle && !cloudDeclined && window.offidiaMobile?.mayResume() !== false && cloudLink()
+  if (link && cloudAutoOn(link) && (!bannerKind() || bannerKind() === 'cloud-fail')) void cloudResume(false, { auto: true })
+}
