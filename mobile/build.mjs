@@ -48,6 +48,7 @@ void window.offidiaMobile.start({
   resumeCloud() { cloudStartup(false) },
   retryCloud() { if (cloudOffline) cloudRetry() },
   async flushCloud() { if (F.handle && dirty() && !F.conflict) await flush() },
+  back: backPress,
   refreshStatus: renderStatus,
   saved(docId, rev) {
     if (S.doc.docId === docId && S.rev === rev) S.savedRev = rev
