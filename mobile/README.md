@@ -24,6 +24,14 @@ Date reminders arrive as Android notifications, also while the app is closed. Th
 
 The app asks for the notification permission the first time you set a reminder in it. **Settings → General → Notifications** turns the notifications on or off. By default the alarms are inexact and can be some minutes late. Allow **Alarms & reminders** there to get them on time. A document you only opened through Dropbox or Google Drive, without a copy on the device, has no notifications.
 
+## Sign in with ChatGPT
+
+**Settings → AI → ChatGPT** lets the AI chat use the user's ChatGPT plan instead of an API key. It follows OpenAI's flow for [open-source apps that run on the user's device](https://developers.openai.com/siwc/token-sharing-open-source): a public client with PKCE, registered during the first sign-in, so there is no client ID or secret to configure. `OffidiaChatGpt.java` opens the sign-in page in the browser, waits for the redirect on `127.0.0.1` (port 1455, or a free one), and checks the ID token. The page shown at the end returns to the app through `offidia://chatgpt`. The code is exchanged only then: Android 15 and later block the network of an app in the background. `SignInService.java`, a short foreground service, keeps Android from freezing the app while the browser is in front.
+
+The tokens never reach the web side. The plugin keeps them encrypted with an Android Keystore key, refreshes them, and sends the requests itself; `viewer.js` turns the streamed events back into a `Response`. It accepts only `/models` and `/responses`. Signing out revokes the session at OpenAI and keeps the registration, so the next sign-in reuses it.
+
+This is not possible in the browser version: OpenAI answers these tokens without an `Access-Control-Allow-Origin` header (checked 2026-12-30). OpenAI's documents do not mention mobile apps for this use, and they ask paid or remotely hosted apps to apply first.
+
 ## Versions and updates
 
 `build.mjs` writes `www/version.json`, and `android/app/build.gradle` reads it: `versionName` is the bundled editor's version (`1.4.<revision count>`) and `versionCode` is the revision count, so each commit raises both.

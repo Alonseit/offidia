@@ -1,7 +1,7 @@
 'use strict'
 
 window.offidiaMobile = (() => {
-  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate, OffidiaReminders } = window.Capacitor.Plugins
+  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate, OffidiaReminders, OffidiaChatGpt } = window.Capacitor.Plugins
   const storage = { directory: 'DATA', encoding: 'utf8' }
   const indexKey = 'offidia-library'
   let state = { documents: [], active: null, settings: {}, auto: true }
@@ -13,7 +13,7 @@ window.offidiaMobile = (() => {
   // The plugin blocks of a document (as in its HTML file), next to its snapshots: the app runs them and writes them back unchanged
   const pluginPath = (id) => 'library/' + id + '.plugins.json'
   let startupError
-  const prepare = Preferences.get({ key: indexKey }).then(({ value }) => {
+  const loaded = Preferences.get({ key: indexKey }).then(({ value }) => {
     if (!value) return
     state = JSON.parse(value)
     for (const [key, setting] of Object.entries(state.settings ?? {})) {
@@ -21,6 +21,44 @@ window.offidiaMobile = (() => {
       else localStorage.setItem(key, JSON.stringify(setting))
     }
   }).catch(error => { startupError = error })
+
+  // ---- Sign in with ChatGPT (native side: OffidiaChatGpt.java, which keeps the tokens) ----
+  // requests: the answers under way, by id. The native side sends them as events: head, data (base64) …, then end or error
+  const chatgpt = { account: { signedIn: false, email: '' }, requests: new Map() }
+  if (OffidiaChatGpt) chatgpt.ready = (async () => {
+    await OffidiaChatGpt.addListener('http', event => {
+      const request = chatgpt.requests.get(event.id)
+      if (!request) return
+      if (event.type === 'data') { request.body.enqueue(Uint8Array.from(atob(event.data), char => char.charCodeAt(0))); return }
+      if (event.type === 'head') { request.resolve(new Response(request.stream, { status: event.status, headers: event.contentType ? { 'content-type': event.contentType } : {} })); return }
+      request.finish()
+      if (event.type === 'end') { request.body.close(); return }
+      if (event.code === 'signed_out') chatgpt.account.signedIn = false
+      request.fail(Object.assign(new Error(event.message), { code: event.code }))
+    })
+    chatgpt.account = await OffidiaChatGpt.status()
+  })().catch(() => {}) // the provider then shows as signed out
+  const prepare = Promise.all([loaded, chatgpt.ready])
+
+  /** Like fetch() for the OpenAI API with the ChatGPT sign-in: path is /models or /responses. Resolves with a Response whose body streams */
+  function chatgptFetch(path, { body, signal } = {}) {
+    return new Promise((resolve, reject) => {
+      const aborted = () => new DOMException('Aborted', 'AbortError')
+      if (signal?.aborted) { reject(aborted()); return }
+      const id = crypto.randomUUID()
+      const request = { resolve }
+      const stop = () => { request.finish(); void OffidiaChatGpt.abort({ id }); request.fail(aborted()) }
+      request.stream = new ReadableStream({
+        start(controller) { request.body = controller },
+        cancel() { request.finish(); void OffidiaChatGpt.abort({ id }) },
+      })
+      request.finish = () => { chatgpt.requests.delete(id); signal?.removeEventListener('abort', stop) }
+      request.fail = error => { reject(error); request.body.error(error) } // before the head it rejects, after it the body fails
+      signal?.addEventListener('abort', stop)
+      chatgpt.requests.set(id, request)
+      OffidiaChatGpt.request({ id, path, body }).catch(error => { request.finish(); request.fail(error) })
+    })
+  }
 
   async function commit(next) {
     await Preferences.set({ key: indexKey, value: JSON.stringify(next) })
@@ -345,6 +383,15 @@ window.offidiaMobile = (() => {
         await window.offidiaMobile.finishSave()
         return (await OffidiaUpdate.start()).result
       },
+    },
+    // Sign in with ChatGPT for src/js/ai-providers.js. account() is known before the editor boots; signIn fails with error.code
+    // ('canceled', 'plan', 'account', …) and signOut tells whether OpenAI confirmed it (revoked)
+    chatgpt: OffidiaChatGpt && {
+      account: () => chatgpt.account,
+      async signIn(options) { return (chatgpt.account = await OffidiaChatGpt.signIn(options)) },
+      cancelSignIn: () => OffidiaChatGpt.cancelSignIn(),
+      async signOut() { return (chatgpt.account = await OffidiaChatGpt.signOut()) },
+      fetch: chatgptFetch,
     },
     // Reminder notifications for src/js/mention-date.js and the settings
     reminders: {
