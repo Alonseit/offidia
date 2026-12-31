@@ -180,7 +180,17 @@ function demoDocId() {
   if (demoId) return demoId
   const key = 'offidia:demo-id:' + cyrb53(location.origin + location.pathname).toString(36), saved = lsGet(key, null)
   if (typeof saved === 'string' && saved) return (demoId = saved)
-  demoId = ['draft', 'cloud-link', 'dav-link'].some((k) => lsGet('offidia:' + k + ':' + DEMO_DOC_ID, null)) ? DEMO_DOC_ID : uuid()
+  // 연결 기록은 HTML 파일마다 따로 남긴 것(cloud-core.js의 linkWrite)이 있으면 이 자리의 것만 본다. 다른 파일이 남긴 기록까지 보면
+  // 새로 받은 파일도 예전 id를 받아, 연결한 적 없는데 그 파일의 클라우드 파일에 이었다
+  const at = key.slice(key.lastIndexOf(':'))
+  const used = (k) => {
+    const base = 'offidia:' + k + ':' + DEMO_DOC_ID
+    if (k === 'draft') return !!lsGet(base, null)
+    let tagged = false
+    try { for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith(base + ':')) tagged = true } catch { /* 저장소를 못 쓴다 */ }
+    return !!lsGet(tagged ? base + at : base, null)
+  }
+  demoId = ['draft', 'cloud-link', 'dav-link'].some(used) ? DEMO_DOC_ID : uuid()
   lsSet(key, demoId)
   return demoId
 }
