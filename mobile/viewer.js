@@ -459,6 +459,8 @@ window.offidiaMobile = (() => {
       const autoSync = () => {
         if (state.auto && !pendingRefresh && state.documents.some(doc => doc.url)) void refresh().catch(showError)
       }
+      // Back button: closes the topmost dialog or menu first, then goes back through the visited pages
+      await App.addListener('backButton', ({ canGoBack }) => { if (!renderer.back() && canGoBack) history.back() })
       await App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) return
         autoSync()

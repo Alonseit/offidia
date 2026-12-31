@@ -38,6 +38,7 @@ void window.offidiaMobile.start({
   gotoReminder(r) { if (ST.cur) ST.cur.close(); gotoReminder(r) },
   repaintSettings() { if (ST.cur) ST.cur.paint() },
   connectCloud: async () => { if (await cloudConnectFlow(cloudLink())) setMode('edit') },
+  back: backPress,
   refreshStatus: renderStatus,
   saved(docId, rev) {
     if (S.doc.docId === docId && S.rev === rev) S.savedRev = rev
