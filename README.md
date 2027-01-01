@@ -185,6 +185,8 @@ far. Everything goes into the document at once at the end, and a single undo tak
 
 - **offidia document**: one HTML file with the app, holding only the pages you export and their databases.
   Whoever gets it can open and edit it in a browser. Links to pages you left out become plain text.
+  Turn on **Lock pages** to prevent accidental edits in the copy. Anyone can unlock the pages in edit mode, one by one or
+  all at once, and database values stay editable. Your own document does not change.
 - **Markdown** (databases as CSV), **HTML** (read-only) or **PDF**, zipped when there is more than one file.
 
 **Include linked pages** adds the pages they mention or link to, one level deep, and keeps those links working.

@@ -49,6 +49,17 @@ function dbLockGuard(dbId) {
 function setPageLook(id, key, val) {
   if (key === 'locked') { clearBlockSel(); hideFmt() }
   commit(() => { const q = pageById(id); if (!q) return; if (val) q[key] = val; else delete q[key] })
+  if (key === 'locked' && !val) unlockedToast()
+}
+/** 잠금을 풀었다고 알린다. 잠긴 페이지가 더 있으면(잠근 채로 내보낸 문서 — export.js) 하나씩 풀지 않게 한 번에 푸는 단추를 함께 보인다 */
+function unlockedToast() {
+  const n = S.doc.pages.filter((p) => p.locked).length
+  if (!n) { toast(tt('잠금을 해제했습니다')); return }
+  toastAction(tt('잠금을 해제했습니다. 잠긴 페이지가 {n}개 더 있습니다', { n }), tt('모두 잠금 해제'), () => {
+    if (S.mode !== 'edit') { toast(tt('편집 모드에서 잠금을 해제할 수 있습니다')); return }
+    commit(() => { for (const p of S.doc.pages) delete p.locked })
+    toast(tt('모든 페이지의 잠금을 해제했습니다'))
+  })
 }
 
 // 아이콘: 이모지는 Twemoji 그림(emojiNode — 묶음에 없으면 글자 그대로), 이미지는 <img>, 'icon:이름:색'은 Lucide 선 아이콘(page-icons.js)
@@ -120,7 +131,6 @@ function initPageLook() {
     if (p.locked) {
       relockId = p.id
       setPageLook(p.id, 'locked', false)
-      toast(tt('잠금을 해제했습니다'))
     } else {
       setPageLook(p.id, 'locked', true)
       toast(tt('다시 잠갔습니다'))

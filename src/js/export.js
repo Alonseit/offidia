@@ -28,7 +28,7 @@ function exportOpts(o) {
   o = isObj(o) ? o : {}
   const format = ['offidia', 'md', 'html', 'pdf'].includes(o.format) ? o.format : 'md'
   return { format, scope: ['page', 'subtree', 'all'].includes(o.scope) ? o.scope : 'page', images: o.images !== false, csv: o.csv != null ? !!o.csv : format === 'md',
-    page: typeof o.page === 'string' && pageById(o.page) ? o.page : null, linked: !!o.linked }
+    page: typeof o.page === 'string' && pageById(o.page) ? o.page : null, linked: !!o.linked, lock: format === 'offidia' && !!o.lock }
 }
 /** 내보낼 기준 페이지: o.page(페이지 메뉴에서 고른 페이지)가 있으면 그 페이지, 없으면 지금 페이지 */
 const exportRoot = (o) => (o && o.page && pageById(o.page)) || curPage()
@@ -437,6 +437,8 @@ function exportDoc(o) {
     ids, { emojis: true, templates: all }, { skipped: [] })
   const icon = str(S.doc.icon), key = icon.startsWith('asset:') ? icon.slice(6) : '' // 문서 아이콘으로 올린 그림은 offidiaSubset이 세지 않는다
   if (key && S.doc.assets[key]) sub.assets[key] = S.doc.assets[key]
+  // 페이지를 잠근 채로: 페이지 잠금(view-page-look.js) 그대로라 받은 사람이 풀 수 있다. 행 템플릿은 두어야 새 행이 잠긴 채 생기지 않는다
+  if (o.lock) sub.pages = sub.pages.map((p) => (p.tpl ? p : { ...p, locked: true }))
   return sub
 }
 /** → { name: '제목.html', out: docOut(글 · Blob은 docOutText · docOutData로), doc } */
@@ -529,9 +531,16 @@ function openExportDialog(pageId) {
   const csvOn = { md: saved.csvMd !== false, html: !!saved.csvHtml }
   const imagesRow = h('label', { class: 'x-row' }, h('span', null, tt('이미지 포함')), images)
   const csvRow = h('label', { class: 'x-row' }, h('span', null, tt('데이터베이스는 CSV로')), csv)
+  // 페이지를 잠근 채로(offidia 문서만): 실수로 고치는 것만 막는다. 읽기 전용 문서가 아니다
+  const lock = h('input', { type: 'checkbox' })
+  lock.checked = !!saved.lock
+  const lockRow = h('label', { class: 'x-row x-lock-row' }, h('span', null, tt('페이지를 잠근 채로')), lock)
+  const lockNote = h('div', { class: 'x-lock-note' }, h('p', { class: 'x-note' }, tt('받은 사람이 실수로 고치지 않도록 내보낸 파일의 페이지를 잠급니다. 편집 모드에서 언제든 잠금을 풀 수 있고, 데이터베이스의 값은 잠겨 있어도 고칠 수 있습니다. 지금 문서는 그대로입니다.')))
   const note = h('p', { class: 'x-note' })
   const sync = () => {
     const f = format.value
+    lockRow.hidden = f !== 'offidia'
+    lockNote.hidden = lockRow.hidden || !lock.checked
     imagesRow.hidden = f === 'offidia' // offidia 문서는 그림까지 문서 그대로
     csvRow.hidden = f === 'pdf' || f === 'offidia'
     csv.checked = !!csvOn[f]
@@ -541,17 +550,18 @@ function openExportDialog(pageId) {
           : tt('브라우저의 인쇄 창이 열립니다. 대상에서 “PDF로 저장”을 고르세요. 하위 페이지는 새 쪽에서 이어 붙이고, 접힌 토글은 펼쳐서 찍습니다.')
   }
   format.addEventListener('change', sync)
+  lock.addEventListener('change', sync)
   csv.addEventListener('change', () => { csvOn[format.value] = csv.checked })
   sync()
   const body = h('div', { class: 'x-form' },
     h('label', { class: 'x-row' }, h('span', null, tt('형식')), format),
     h('label', { class: 'x-row' }, h('span', null, tt('범위', null, 'scope')), scope),
     linkedRow, linkedBox,
-    imagesRow, csvRow, note)
+    lockRow, lockNote, imagesRow, csvRow, note)
   modal({ title: tt('내보내기'), body, actions: [{ label: tt('취소') }, { label: tt('내보내기'), primary: true, run: () => {
     // 페이지 메뉴에서 고른 범위는 문서 메뉴의 "전체 작업 공간" 기억을 덮지 않는다
-    lsSet(EXPORT_KEY, { format: format.value, scope: one && saved.scope === 'all' ? 'all' : scope.value, images: images.checked, csvMd: csvOn.md, csvHtml: csvOn.html, linked: wantLinked })
-    return { format: format.value, scope: scope.value, images: images.checked, csv: !!csvOn[format.value], page: cur.id, linked: scope.value !== 'all' && linked.checked }
+    lsSet(EXPORT_KEY, { format: format.value, scope: one && saved.scope === 'all' ? 'all' : scope.value, images: images.checked, csvMd: csvOn.md, csvHtml: csvOn.html, linked: wantLinked, lock: lock.checked })
+    return { format: format.value, scope: scope.value, images: images.checked, csv: !!csvOn[format.value], page: cur.id, linked: scope.value !== 'all' && linked.checked, lock: lock.checked }
   } }] }).then((o) => { if (o) runExport(o) })
 }
 
