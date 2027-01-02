@@ -126,6 +126,28 @@ const { H, check, fails } = require('./lib/blocks-env')
     check('blocksToHtml writes dir only where it matters', rt.h === '<p dir="rtl">Hello</p><h2 dir="rtl">مرحبا</h2><ul><li>Hi</li></ul>', rt.h)
     check('htmlToBlocks keeps a dir that differs from the first letter', JSON.stringify(rt.back) === JSON.stringify(['p:rtl', 'h2:', 'bullet:']), rt.back)
 
+    // ---- 목차(이슈 #72): 항목마다 제목 블록과 같은 방향 — 본문의 목차 블록 · 오른쪽 사이드바 · 내보낸 HTML ----
+    await load([
+      { id: 'tc', type: 'toc' },
+      { id: 't1', type: 'h1', html: 'مرحبا' }, { id: 't2', type: 'h2', html: 'عنوان فرعي' }, { id: 't3', type: 'h1', html: 'Hello' },
+      { id: 't4', type: 'h1', html: '<code>npm</code> تثبيت' }, { id: 't5', type: 'h1', html: 'Fixed', dir: 'rtl' }, { id: 't6', type: 'h1', html: '2026' },
+    ])
+    await ev(`rsOpen('toc')`); await page.waitForSelector('.rs-toc a')
+    const tocOf = (sel) => page.$$eval(sel, (els) => els.map((e) => { // 글이 붙은 쪽과 그쪽 여백(들여쓰기)
+      const r = document.createRange(); r.selectNodeContents(e)
+      const a = e.getBoundingClientRect(), b = r.getBoundingClientRect(), left = b.left - a.left, right = a.right - b.right
+      return { dir: e.getAttribute('dir') || '', side: left < right ? 'L' : 'R', gap: Math.round(Math.min(left, right)) } }))
+    for (const sel of ['.toc-i', '.rs-toc a']) {
+      const t = await tocOf(sel)
+      check(`${sel}: each entry follows its heading`, t.map((x) => x.dir + x.side).join() === 'rtlR,rtlR,ltrL,rtlR,rtlR,L', t)
+      check(`${sel}: rtl entries indent from the right`, t[1].gap >= t[0].gap + 10, t)
+    }
+    await page.click('[data-edit="t3"]'); await page.keyboard.press('Control+A'); await page.keyboard.insertText('شكرا')
+    await page.waitForFunction(() => ['.toc-i', '.rs-toc a'].every((s) => document.querySelectorAll(s)[2].getAttribute('dir') === 'rtl'), null, { timeout: 5000 })
+    check('contents turn rtl while typing', true)
+    const xt = await ev(`exportBlocksHtml([{ id: 'c', type: 'toc' }, { id: 'a', type: 'h1', html: 'Hi' }, { id: 'b', type: 'h2', html: 'مرحبا' }], { link: () => '' })`)
+    check('exported contents: dir and logical indent', xt.includes('<a href="#b-b" dir="rtl" style="margin-inline-start:1.4em">') && xt.includes('<a href="#b-a" dir="ltr"'), xt)
+
     // ---- 날짜 · 색 명령의 아랍어 · 히브리어 낱말(화면 언어와 상관없이) ----
     const dates = await ev(`(() => { const now = new Date(2026, 11, 14); return ['غدًا', 'أمس', 'بعد غد', 'أول أمس', 'اليوم', '25 ديسمبر', 'מחר', 'שלשום', '25 בדצמבר 2027', 'غدًا 15:00'].map((w) => parseMentionDate(w, now)) })()`)
     check('Arabic / Hebrew date words and month names', JSON.stringify(dates) === JSON.stringify(['2026-12-15', '2026-12-13', '2026-12-16', '2026-12-12', '2026-12-14', '2026-12-25', '2026-12-15', '2026-12-12', '2027-12-25', '2026-12-15T15:00']), dates)

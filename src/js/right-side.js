@@ -126,7 +126,7 @@ const rsPicked = () => { if (rsOverlay()) rsClose() }
 function rsToc() {
   const p = curPage(), list = tocEntries(p.blocks || []), top = Math.min(3, ...list.map((e) => e.level))
   rsDraw('toc' + JSON.stringify([p.id, list]), () => (list.length
-    ? h('nav', { class: 'rs-toc', 'aria-label': tt('목차') }, list.map((e) => h('a', { href: '#p/' + p.id + '/b/' + e.id, dataset: { id: e.id }, style: `--lv:${e.level - top}`, title: e.text,
+    ? h('nav', { class: 'rs-toc', 'aria-label': tt('목차') }, list.map((e) => h('a', { href: '#p/' + p.id + '/b/' + e.id, dataset: { id: e.id }, dir: e.dir, style: `--lv:${e.level - top}`, title: e.text,
       onclick: (ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); rsPicked(); scrollToBlock(e.id) } }, e.text)))
     : rsEmpty(tt('제목 블록을 추가하면 여기에 목차가 생깁니다'))))
   rsSpy()

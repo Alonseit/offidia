@@ -185,6 +185,8 @@ far. Everything goes into the document at once at the end, and a single undo tak
 
 - **offidia document**: one HTML file with the app, holding only the pages you export and their databases.
   Whoever gets it can open and edit it in a browser. Links to pages you left out become plain text.
+  Turn on **Lock pages** to prevent accidental edits in the copy. Anyone can unlock the pages in edit mode, one by one or
+  all at once, and database values stay editable. Your own document does not change.
 - **Markdown** (databases as CSV), **HTML** (read-only) or **PDF**, zipped when there is more than one file.
 
 **Include linked pages** adds the pages they mention or link to, one level deep, and keeps those links working.
@@ -214,6 +216,10 @@ and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*
 give the model a context length of 32k tokens or more. To use images with a local server, pick a model that reads
 images (a vision model).
 
+In the Android app you can also use your ChatGPT plan instead of an API key: Settings › **AI** › **ChatGPT** ›
+**Sign in with ChatGPT**. AI chat then counts toward the usage limits of your plan. The sign-in is stored encrypted on the
+device. The browser version does not have this, because OpenAI does not let web pages read the answers to such requests.
+
 #### Use another OpenAI-compatible service
 
 Any service or gateway with an OpenAI-compatible Chat Completions API works without a change to Offidia:
@@ -241,8 +247,17 @@ and leave the option out for a page on `localhost`. Each question runs in a temp
 Offidia's tools and the MCP servers and skills set up in OpenCode, and is deleted afterwards. OpenCode runs the MCP tools,
 and an approval card in Offidia asks before each call unless you allow them all for that chat. A skill asks the first time
 it loads in a chat. A tool or skill saved as always allowed in OpenCode is blocked here, because OpenCode would use it
-without asking. OpenCode's own shell and file tools are turned off, so a skill that runs commands or reads other files
-works only in part. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
+without asking.
+
+The AI can also run shell commands, search files and reach the web on the computer where OpenCode runs. Each call shows a
+card with the full command. To skip the card for things you use often, list them under **OpenCode** › **Shell and file
+allowlist**, one per line: a command such as `slackcli search` covers anything that starts the same way, and a folder such
+as `~/notes` covers reading and searching the files in it. Chained commands, pipes, redirection, `..` and symbolic links
+always ask. The list starts empty, stays in your browser and only applies to OpenCode; the other providers have no shell
+or file tools. OpenCode's built-in read and edit tools stay off, because turning them on would also turn on tools from
+OpenCode plugins that run without asking; the AI reads and edits files with shell commands instead. The same section shows
+the MCP servers and skills OpenCode has, with their status; change them in OpenCode. **Refresh** also asks OpenCode to try
+again to connect servers that failed. OpenCode adds the instructions of the folder it runs in (such as `AGENTS.md`), so start it in an empty
 folder if you do not want them. Tested with OpenCode 2.6.7; attaching the tools relies on an API that OpenCode marks as
 experimental.
 

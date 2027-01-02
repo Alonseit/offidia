@@ -132,6 +132,8 @@ function stReminders() {
 function stAi(st, repaint) {
   const ai = st.ai || (st.ai = aiSettingsPanel(repaint))
   queueMicrotask(() => { if (ai.rows.some((r) => r.parts.cap.isConnected)) ai.wake() }) // 처음 보일 때 한 번: 받아 둔 모델 목록이 오래되었으면 다시 받는다
+  const oc = st.oc || (st.oc = aiOcPanel())
+  queueMicrotask(() => { if (oc.servers.isConnected) oc.wake() })
   const active = stSelect(ai.active(), ai.rows.map((r) => [r.id, r.title()]), (v) => ai.setActive(v), { label: tt('기본 프로바이더') })
   active.classList.add('ai-active')
   ai.bindSelect(active)
@@ -154,8 +156,14 @@ function stAi(st, repaint) {
       const P = AI_PROVIDERS[r.id], kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')
       return { name: P.name, cls: 'ai-prov', data: { provider: r.id }, end: [x.head, x.clear], rows: [
         P.local && { key: `ai-${r.id}-base`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
-        { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
+        P.login ? { key: `ai-${r.id}-account`, name: tt('계정'), desc: h('span', null, tt('API 키 없이 내 ChatGPT 요금제의 사용 한도로 AI 채팅을 씁니다. 로그인 정보는 이 기기에 암호화해 둡니다.') + ' ', x.info), kw: kw + ' login sign in account plan subscription', ctl: x.account }
+          : { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
         { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
+        ...(r.id === 'opencode' ? [ // OpenCode가 주는 것(읽기 전용)과 셸 · 파일 허용 목록(ai-opencode-access.js)
+          { key: 'ai-opencode-mcp', name: tt('MCP 서버'), desc: oc.servers, kw: kw + ' mcp server tools', ctl: oc.refresh },
+          { key: 'ai-opencode-skills', name: tt('스킬'), desc: oc.skills, kw: kw + ' skills' },
+          { key: 'ai-opencode-allow', name: tt('셸 · 파일 허용 목록'), desc: oc.allow, kw: kw + ' allowlist shell command file folder permission' },
+        ] : []),
       ].filter(Boolean) }
     }),
   ]
@@ -163,10 +171,20 @@ function stAi(st, repaint) {
 /** MCP: 서버마다 구획 하나(이름 · 주소 · 토큰 · 도구), 머리 오른쪽은 사용 스위치 · 삭제. 칸은 창 상태 st.mcp에 두어 다시 그려도 남고,
  *  고치면 곧바로 저장한다(aiMcpPanel). 구획 이름은 이름 칸을 따라 바로 바뀐다(titleEl) */
 function stMcp(repaint, st) {
-  const m = st.mcp || (st.mcp = aiMcpPanel(repaint))
+  const m = st.mcp || (st.mcp = aiMcpPanel(repaint)), p = aiProvider(), on = !!p && p.id === 'opencode'
+  const oc = st.oc || (st.oc = aiOcPanel())
+  if (on) queueMicrotask(() => { if (oc.brief.isConnected) oc.wake() })
   return [
     { name: tt('서버', null, 'mcp'), rows: [
       { key: 'mcp-add', name: tt('AI 채팅에 쓸 MCP 서버'), desc: m.status, kw: 'mcp server add', ctl: m.addBtn },
+    ] },
+    // OpenCode로 채팅할 때만: 그쪽에 설정한 서버의 한 줄 요약. 고치는 곳은 OpenCode, 자세한 목록은 AI 분류의 OpenCode 구획
+    on && { name: tt('OpenCode에서 온 서버'), cls: 'mcp-oc', rows: [
+      { key: 'mcp-opencode', name: tt('읽기 전용'), desc: oc.brief, kw: 'mcp server opencode', ctl: [oc.refresh2, stBtn(tt('자세히'), () => {
+        ST.cur.show('ai')
+        const s = ST.cur.back.querySelector('.ai-prov[data-provider="opencode"]')
+        if (s) s.scrollIntoView({ block: 'start' })
+      })] },
     ] },
     ...m.rows.map((r) => {
       const x = r.parts, kw = 'mcp server'
@@ -177,7 +195,7 @@ function stMcp(repaint, st) {
         { key: `mcp-${r.id}-tools`, name: tt('도구', null, 'mcp'), desc: x.tools, kw: kw + ' tools' },
       ] }
     }),
-  ]
+  ].filter(Boolean)
 }
 function stKeysNote() {
   const mobile = window.offidiaMobile || /Android|iPhone|iPad/i.test(navigator.userAgent)
@@ -292,7 +310,7 @@ function openSettings(page) {
   const narrow = stNarrow() // 좁은 화면: 전체 화면 쪽지(대화상자 대신)
   // focus: 마지막으로 초점이 있던 줄(다시 그린 뒤 그 조작으로 돌려준다). ai · mcp: AI · MCP 칸 묶음
   // full: 지금 전체 화면 쪽지인지, list 는 분류 목록을 보이는지(분류를 누르면 false), listTop 은 목록으로 돌아왔을 때의 스크롤
-  const st = { page: page || (narrow ? null : ST.last), q: '', focus: null, ai: null, mcp: null, full: narrow, list: narrow && !page, listTop: 0 }
+  const st = { page: page || (narrow ? null : ST.last), q: '', focus: null, ai: null, mcp: null, oc: null, full: narrow, list: narrow && !page, listTop: 0 }
   const search = h('input', { type: 'search', class: 'st-search', placeholder: tt('설정 찾기'), spellcheck: 'false', 'aria-label': tt('설정 찾기') })
   const nav = h('nav', { class: 'st-nav', 'aria-label': tt('설정') })
   const main = h('div', { class: 'st-main' })
@@ -304,6 +322,7 @@ function openSettings(page) {
     back.remove(); document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', sync); document.body.classList.remove('st-open')
     if (st.ai) st.ai.dispose()
     if (st.mcp) st.mcp.dispose()
+    if (st.oc) st.oc.dispose()
     ST.cur = null
     if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true })
   }

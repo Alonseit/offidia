@@ -54,7 +54,7 @@ const LS = 'offidia:ai-providers'
   ok((await n('.modal')) === 1 && (await n('.modal.ai-modal')) === 0, 'inline: no separate dialog')
   eq('inline: provider sections (cloud three + local + opencode)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'anthropic', 'local', 'opencode'])
   eq('inline: rows', await page.evaluate(() => [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)),
-    ['ai', 'ai-add', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'ai-opencode-base', 'ai-opencode-key', 'ai-opencode-model'])
+    ['ai', 'ai-add', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'ai-opencode-base', 'ai-opencode-key', 'ai-opencode-model', 'ai-opencode-mcp', 'ai-opencode-skills', 'ai-opencode-allow'])
   await page.click('.st-item[data-page="stt"]')
   eq('inline: speech recognition has its own page', await page.evaluate(() => [document.querySelector('.st-main .st-title').textContent, [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)]),
     ['음성 인식', ['stt', 'stt-model', 'stt-lang', 'stt-keep', 'stt-left']])
