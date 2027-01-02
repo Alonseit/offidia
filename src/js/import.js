@@ -515,6 +515,23 @@ async function importApply(tree, docs, o, R) {
         }
         out.push(normalizeBlock(b, b.id))
       }
+      if (o.obsidian && !nd.isRow && nd.kids.length) {
+        const linked = new Set()
+        for (const b of out) {
+          if (b.type === 'page' && b.page) linked.add(b.page)
+          else if (b.type === 'database' && b.db) linked.add(b.db)
+          else mapBlockHtml(b, (html) => {
+            const re = /data-page="([^"]+)"/g
+            let m
+            while ((m = re.exec(html))) linked.add(m[1])
+            return html
+          })
+        }
+        for (const c of nd.kids) {
+          if (c.isRow || !c.id || linked.has(c.id)) continue
+          out.push(newBlock(c.kind === 'db' ? 'database' : 'page', c.kind === 'db' ? { db: c.id } : { page: c.id }))
+        }
+      }
       nd.page.blocks = out
     }
     if (o.parent) for (const nd of roots) pageById(o.parent).blocks.push(newBlock(nd.kind === 'db' ? 'database' : 'page', nd.kind === 'db' ? { db: nd.id } : { page: nd.id }))
