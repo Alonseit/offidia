@@ -318,3 +318,160 @@ async function gdExternalizeDocAssets(baseRef, baseRaw, doc, onProgress) {
   if (!changed) return { doc, changed: false }
   return { doc: { ...doc, assets: nextAssets }, changed: true }
 }
+
+// ---- Unused assets cleanup (30+ days) ----
+const GD_ASSET_UNUSED_DAYS = 30
+const GD_ASSET_UNUSED_MS = GD_ASSET_UNUSED_DAYS * 24 * 60 * 60 * 1000
+const GD_ASSET_UNUSED_KEY_PREFIX = 'offidia:gd-unused-assets:'
+const GD_ASSET_CHECKED_SESSION = new Set()
+
+function gdUnusedAssetsKey(baseFileId) {
+  return GD_ASSET_UNUSED_KEY_PREFIX + str(baseFileId)
+}
+function gdCollectUsedDriveAssetIds(doc) {
+  const ids = new Set()
+  if (!isObj(doc)) return ids
+  const keys = typeof docAssetKeys === 'function' ? docAssetKeys(doc) : Object.keys(doc.assets || {})
+  const assets = isObj(doc.assets) ? doc.assets : {}
+  for (const k of keys) {
+    const v = assets[k]
+    if (gdIsAssetRef(v)) {
+      const fid = gdAssetFileIdOf(v)
+      if (fid) ids.add(fid)
+    }
+    const known = GD_ASSET_BY_KEY.get(k)
+    if (known && known.fileId) ids.add(str(known.fileId))
+  }
+  return ids
+}
+/**
+ * Tracks when files in Drive assets/ stop being referenced by the document.
+ * Returns { nextMap, unused, expired } where expired are files unused for >= thresholdMs.
+ */
+function gdEvaluateUnusedAssets(folderFiles, usedIds, prevMap, now = Date.now(), thresholdMs = GD_ASSET_UNUSED_MS) {
+  const prev = isObj(prevMap) ? prevMap : {}
+  const nextMap = {}
+  const unused = []
+  const expired = []
+  for (const f of Array.isArray(folderFiles) ? folderFiles : []) {
+    if (!isObj(f) || !f.id || f.trashed) continue
+    const id = str(f.id)
+    if (usedIds && usedIds.has(id)) continue
+    const since = typeof prev[id] === 'number' && prev[id] > 0 ? prev[id] : now
+    nextMap[id] = since
+    unused.push({ id, name: str(f.name) || id, size: +f.size || 0, since })
+    if (now - since >= thresholdMs) {
+      expired.push({ id, name: str(f.name) || id, size: +f.size || 0, since })
+    }
+  }
+  return { nextMap, unused, expired }
+}
+async function gdListFolderAssets(folderId) {
+  const out = []
+  let pageToken = ''
+  for (let i = 0; i < 20; i++) {
+    const q = new URLSearchParams({
+      q: `'${folderId}' in parents and trashed=false`,
+      fields: 'nextPageToken,files(id,name,size,modifiedTime,trashed,appProperties)',
+      pageSize: '1000',
+      spaces: 'drive',
+      ...(pageToken ? { pageToken } : null),
+    })
+    const j = (await gdCall(GD_API + '/files?' + q, {}, tt('목록', null, 'op'))).json() || {}
+    if (Array.isArray(j.files)) out.push(...j.files.filter((f) => isObj(f) && !f.trashed))
+    pageToken = str(j.nextPageToken)
+    if (!pageToken) break
+  }
+  return out
+}
+async function gdAssetCacheDelete(fileId) {
+  GD_ASSET_BY_ID.delete(fileId)
+  for (const [k, v] of GD_ASSET_BY_KEY.entries()) {
+    if (v && v.fileId === fileId) GD_ASSET_BY_KEY.delete(k)
+  }
+  const db = await gdAssetDb()
+  if (!db) return
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(GD_ASSET_DB_STORE, 'readwrite')
+      tx.objectStore(GD_ASSET_DB_STORE).delete(fileId)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+    } catch {
+      resolve()
+    }
+  })
+}
+async function gdTrashDriveAssets(baseFileId, files) {
+  let removed = 0
+  let bytes = 0
+  const mapKey = gdUnusedAssetsKey(baseFileId)
+  const map = isObj(lsGet(mapKey, null)) ? { ...lsGet(mapKey, null) } : {}
+  for (const f of files) {
+    await gdCall(gdFile(f.id) + '?fields=id,trashed', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ trashed: true }),
+    }, tt('저장', null, 'op'))
+    await gdAssetCacheDelete(f.id)
+    delete map[f.id]
+    removed++
+    bytes += +f.size || 0
+  }
+  lsSet(mapKey, Object.keys(map).length ? map : null)
+  return { removed, bytes }
+}
+function gdPromptUnusedAssetsCleanup(baseFileId, expired) {
+  if (!expired.length || typeof toastAction !== 'function' || typeof modal !== 'function') return
+  const totalBytes = expired.reduce((acc, f) => acc + (+f.size || 0), 0)
+  const sizeLabel = totalBytes > 0 && typeof fmtBytes === 'function' ? fmtBytes(totalBytes) : ''
+  const msg = sizeLabel
+    ? `Hay ${expired.length} archivos en assets/ sin usar hace más de ${GD_ASSET_UNUSED_DAYS} días (${sizeLabel}).`
+    : `Hay ${expired.length} archivos en assets/ sin usar hace más de ${GD_ASSET_UNUSED_DAYS} días.`
+  toastAction(msg, 'Revisar limpieza…', async () => {
+    const preview = expired.slice(0, 12).map((f) => h('li', null, f.name + (f.size && typeof fmtBytes === 'function' ? ` (${fmtBytes(f.size)})` : '')))
+    if (expired.length > 12) preview.push(h('li', { class: 'x-note' }, `… y ${expired.length - 12} más`))
+    const body = h('div', { class: 'x-form' },
+      h('p', null, `Estos ${expired.length} archivos de Google Drive (carpeta assets/) llevan más de ${GD_ASSET_UNUSED_DAYS} días sin usarse en ninguna página ni en la papelera del cuaderno.`),
+      h('ul', { style: 'max-height:220px;overflow:auto;padding-inline-start:20px;margin:8px 0' }, preview),
+      h('p', { class: 'x-note' }, 'Se moverán a la papelera de Google Drive (puedes recuperarlos desde Drive si lo necesitas).'))
+    const ok = await modal({
+      title: 'Limpiar archivos sin usar',
+      body,
+      actions: [
+        { label: 'Cancelar', value: false },
+        { label: 'Mover a la papelera', value: true, primary: true },
+      ],
+    })
+    if (!ok) return
+    try {
+      const res = await gdTrashDriveAssets(baseFileId, expired)
+      const freed = res.bytes > 0 && typeof fmtBytes === 'function' ? ` (${fmtBytes(res.bytes)})` : ''
+      toast(`Se movieron ${res.removed} archivos sin usar a la papelera de Google Drive${freed}.`, 6000)
+    } catch (e) {
+      toast('No se pudieron limpiar los archivos: ' + cloudErrMsg(e), 6000)
+    }
+  }, 15000)
+}
+async function gdCheckUnusedAssets(baseRef) {
+  if (!GD_ASSET_ENABLED || !baseRef || !baseRef.id) return null
+  if (GD_ASSET_CHECKED_SESSION.has(baseRef.id)) return null
+  GD_ASSET_CHECKED_SESSION.add(baseRef.id)
+  try {
+    const baseRaw = await gdStatRaw(baseRef.id)
+    const folderId = gdAssetsFolderIdOf(baseRaw) || GD_ASSET_FOLDER_CACHE.get(baseRef.id) || ''
+    if (!folderId) return null
+    GD_ASSET_FOLDER_CACHE.set(baseRef.id, folderId)
+    const files = await gdListFolderAssets(folderId)
+    const usedIds = gdCollectUsedDriveAssetIds(typeof S !== 'undefined' && S ? S.doc : null)
+    const mapKey = gdUnusedAssetsKey(baseRef.id)
+    const prev = lsGet(mapKey, null)
+    const res = gdEvaluateUnusedAssets(files, usedIds, prev)
+    lsSet(mapKey, Object.keys(res.nextMap).length ? res.nextMap : null)
+    if (res.expired.length) gdPromptUnusedAssetsCleanup(baseRef.id, res.expired)
+    return res
+  } catch (e) {
+    console.warn('[offidia] unused Drive assets check skipped', e && e.message)
+    return null
+  }
+}

@@ -57,6 +57,7 @@ async function cloudConnectFlow(link = null, signal = null, choose = false, pick
   if (window.offidiaMobile) toast(tt('{target}에 연결했습니다. 편집 내용이 실시간으로 저장됩니다', { target: handleLabel(hd) }), 4000)
   else if (mirrorOk()) toast(tt('{target}에 연결했습니다. 편집 내용이 클라우드와 이 HTML 파일에 함께 저장됩니다', { target: handleLabel(hd) }), 6000)
   else toast(tt('{target}에 연결했습니다. 이제 편집 내용은 이 HTML 파일이 아니라 클라우드에 저장됩니다', { target: handleLabel(hd) }), 6000)
+  if (hd.cloud === 'gdrive' && typeof gdCheckUnusedAssets === 'function') setTimeout(() => { void gdCheckUnusedAssets(hd.ref) }, 2500)
   return true
 }
 

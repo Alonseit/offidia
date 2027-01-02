@@ -188,6 +188,31 @@ async function main() {
     assert.ok(rendered >= 1)
   })
 
+  await test('gdEvaluateUnusedAssets tracks unused files and expires them only after 30 days', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    const now = 100 * DAY
+    const folderFiles = [
+      { id: 'active', name: 'a.png', size: '100', trashed: false },
+      { id: 'recent', name: 'r.png', size: '200', trashed: false },
+      { id: 'old', name: 'o.pdf', size: '3000', trashed: false },
+      { id: 'new-unused', name: 'n.png', size: '400', trashed: false },
+    ]
+    const usedIds = new Set(['active'])
+    const prevMap = {
+      active: 10 * DAY,
+      recent: now - 5 * DAY,
+      old: now - 31 * DAY,
+      gone: 5 * DAY,
+    }
+    const res = ctx.gdEvaluateUnusedAssets(folderFiles, usedIds, prevMap, now)
+    assert.equal('active' in res.nextMap, false, 'used file should be cleared from unused map')
+    assert.equal('gone' in res.nextMap, false, 'deleted file should be pruned from map')
+    assert.equal(res.nextMap['new-unused'], now, 'newly unused file starts counting from now')
+    assert.equal(res.unused.length, 3)
+    assert.equal(res.expired.length, 1)
+    assert.equal(res.expired[0].id, 'old')
+  })
+
   console.log(`\n${passed} tests passed`)
 }
 

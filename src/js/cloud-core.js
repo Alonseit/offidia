@@ -347,6 +347,7 @@ async function cloudResumeRun(job) {
   cloudResumed(job)
   void mirrorResume(interactive) // 이 HTML 파일에도 함께 저장하기로 해 두었으면 다시 켠다(cloud-mirror.js)
   if ((window.offidiaMobile || S.doc.docId !== cloudHome) && !bannerKind()) checkDraft() // 다른 문서를 불러왔다: 그 문서의 임시본도 살핀다
+  if (hd.cloud === 'gdrive' && typeof gdCheckUnusedAssets === 'function') setTimeout(() => { void gdCheckUnusedAssets(hd.ref) }, 2500)
   return true
 }
 /** 다시 이은 뒤: 띠에서 고른 "다음부터 묻지 않고 연결"을 남기고, 열 때 편집 모드였으면 돌아간다 */
