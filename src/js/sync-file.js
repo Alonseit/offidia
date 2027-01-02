@@ -171,7 +171,7 @@ async function writeNow() {
     let after
     if (handle.save) {
       // 클라우드 · 서버: 미리 확인하지 않고 "마지막으로 본 버전일 때만" 쓴다. 그 사이 바뀌었으면 ConflictError(아래 catch)
-      after = await handle.save(data, F.stamp, onProgress)
+      after = await handle.save(data, F.stamp, onProgress, o)
     } else {
       const file = await handle.getFile()
       if (!sameStamp(F.stamp, file)) { F.seen = stampOf(file); await diskChanged(handle, file); return }

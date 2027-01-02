@@ -177,8 +177,8 @@ function cloudHandle(id, ref, signal = null) {
       const file = { name: hd.name, size: m.size, lastModified: m.modified, rev: m.rev, text: () => read(), blob: () => read('blob') }
       return file
     },
-    async save(data, stamp, onProgress) {
-      const m = hd.note(await P.write(hd.ref, data, stamp && stamp.r, onProgress))
+    async save(data, stamp, onProgress, out) {
+      const m = hd.note(await P.write(hd.ref, data, stamp && stamp.r, onProgress, out))
       return { name: hd.name, size: m.size, lastModified: m.modified, rev: m.rev }
     },
   }

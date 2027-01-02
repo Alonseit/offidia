@@ -191,7 +191,7 @@ function docOut(shell, doc, plugins = PLG.list, enc = encOn() ? { ...ENC } : nul
   const big = enc ? keys.length > 0 : total > DOC_LIMIT.inline, body = docTextOf(d, big ? [] : keys), lastAssets = {}, pl = pluginBlocks(plugins)
   if (big) for (const k of keys) lastAssets[k] = d.assets[k]
   return { big, shell: sh, pre: sh.slice(0, l.start), post: sh.slice(l.end + SCRIPT_CLOSE.length), body, keys: big ? keys : [], assets: d.assets, lastAssets,
-    plugins: pl, pluginKey: pluginKey(plugins), size: body.length + (big ? total : 0) + pl.length, enc, docId: d.docId }
+    plugins: pl, pluginKey: pluginKey(plugins), size: body.length + (big ? total : 0) + pl.length, enc, docId: d.docId, doc: d }
 }
 /** docOut → HTML 글 하나. 아주 큰 문서는 글 하나가 될 수 없다(RangeError). 늘 평문이다(암호화는 비동기 — docOutData) */
 function docOutText(o) {

@@ -161,6 +161,7 @@ browser-draft.js
 cloud-core.js
 cloud-dropbox.js
 cloud-gdrive.js
+cloud-gdrive-delta.js
 cloud-ui.js
 cloud-mirror.js
 qr-code.js

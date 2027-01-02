@@ -127,29 +127,22 @@ CLOUD.gdrive = {
     const j = (await gdCall(GD_API + '/files?' + q, {}, tt('목록', null, 'op'))).json() || {}
     return (Array.isArray(j.files) ? j.files : []).filter((f) => isObj(f) && !f.trashed).map(gdMeta)
   },
-  stat: gdStat,
+  stat: async (ref, signal) => (await gdDeltaStat(ref, signal)).meta,
   /** 내려받은 뒤 버전을 다시 보고, 그 사이 바뀌었으면 한 번 더 받는다(내용과 버전을 맞춘다). onProgress(got, total): 받은 바이트 */
-  async read(ref, known, signal, as, onProgress) {
-    let want = known && known.rev, size = known && known.size
-    for (let i = 0; ; i++) {
-      const res = await gdCall(gdFile(ref.id) + '?alt=media', { timeout: CLOUD_UPLOAD_TIMEOUT, signal, as, progress: onProgress, size }, tt('내려받기', null, 'op'))
-      const m = await gdStat(ref, signal)
-      if (!want || m.rev === want || i >= 2) return { text: res.body, ...m }
-      want = m.rev; size = m.size
-    }
-  },
+  read: gdDeltaRead,
   /** 쓰기 직전에 버전을 확인한다. 다르면 ConflictError. onProgress(sent, total): 올린 바이트(저장 진행) */
-  async write(ref, text, rev, onProgress) {
-    if (rev) { const cur = await gdStat(ref); if (cur.rev !== rev) throw cloudError('ConflictError', tt('Google Drive의 파일이 그 사이 다른 곳에서 바뀌었습니다')) }
-    const url = GD_UP + '/files/' + encodeURIComponent(ref.id) + '?fields=' + GD_FIELDS
-    if (utf8Len(text) > GD_SIMPLE_MAX) return gdMeta(await gdResumable('PATCH', url + '&uploadType=resumable', {}, text, onProgress))
-    return gdMeta((await gdCall(url + '&uploadType=media', { method: 'PATCH', timeout: CLOUD_UPLOAD_TIMEOUT, progress: onProgress, headers: { 'Content-Type': 'text/html; charset=UTF-8' }, body: text }, tt('저장', null, 'op'))).json())
-  },
+  write: gdDeltaWrite,
   async create(name, text, onProgress) {
     const meta = { name, mimeType: 'text/html' }, url = GD_UP + '/files?fields=' + GD_FIELDS
-    if (utf8Len(text) > GD_SIMPLE_MAX) return gdMeta(await gdResumable('POST', url + '&uploadType=resumable', meta, text, onProgress))
-    const b = 'offidia-' + Math.random().toString(36).slice(2)
-    const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n`, text, `\r\n--${b}--\r\n`])
-    return gdMeta((await gdCall(url + '&uploadType=multipart', { method: 'POST', timeout: CLOUD_UPLOAD_TIMEOUT, progress: onProgress, headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body }, tt('새 파일 올리기', null, 'op'))).json())
+    let created
+    if (utf8Len(text) > GD_SIMPLE_MAX) created = await gdResumable('POST', url + '&uploadType=resumable', meta, text, onProgress)
+    else {
+      const b = 'offidia-' + Math.random().toString(36).slice(2)
+      const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n`, text, `\r\n--${b}--\r\n`])
+      created = (await gdCall(url + '&uploadType=multipart', { method: 'POST', timeout: CLOUD_UPLOAD_TIMEOUT, progress: onProgress, headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body }, tt('새 파일 올리기', null, 'op'))).json()
+    }
+    const m = gdMeta(created)
+    if (m.id && m.rev) await gdCacheFromHtml(m.id, m.rev, m.size, text, '', '', 0, 0)
+    return m
   },
 }
