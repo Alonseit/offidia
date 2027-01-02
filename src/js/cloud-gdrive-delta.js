@@ -18,7 +18,7 @@ const GD_DELTA_CONF = {
   minRatioBase: 64 * 1024,
 }
 const GD_DELTA_CACHE = new Map() // baseFileId -> { baseRev, deltaId, deltaRev, baseSize, baseDoc, shell, plugins, seq, ops }
-const GD_DELTA_FIELDS = 'id,name,size,modifiedTime,headRevisionId,version,trashed,appProperties'
+const GD_DELTA_FIELDS = 'id,name,size,modifiedTime,headRevisionId,version,trashed,parents,appProperties'
 const GD_DELTA_SUFFIX = '.offidia-delta.json'
 const GD_DELTA_MIME = 'application/json'
 
@@ -188,10 +188,12 @@ async function gdWriteDeltaContent(deltaId, jsonText, onProgress) {
   if (utf8Len(jsonText) > GD_SIMPLE_MAX) return gdResumable('PATCH', url + '&uploadType=resumable', {}, jsonText, onProgress)
   return (await gdCall(url + '&uploadType=media', { method: 'PATCH', timeout: CLOUD_UPLOAD_TIMEOUT, progress: onProgress, headers: { 'Content-Type': GD_DELTA_MIME + '; charset=UTF-8' }, body: jsonText }, tt('저장', null, 'op'))).json()
 }
-async function gdCreateDeltaFile(baseRef, jsonText, onProgress) {
+async function gdCreateDeltaFile(baseRef, jsonText, onProgress, baseRaw) {
+  const parents = isObj(baseRaw) && Array.isArray(baseRaw.parents) && baseRaw.parents.length ? [str(baseRaw.parents[0])] : undefined
   const meta = {
     name: gdDeltaNameFor(baseRef.name),
     mimeType: GD_DELTA_MIME,
+    ...(parents ? { parents } : null),
     appProperties: { offidiaDeltaFor: str(baseRef.id) },
   }
   const url = GD_UP + '/files?fields=' + GD_DELTA_FIELDS
@@ -309,16 +311,25 @@ async function gdDeltaWrite(ref, text, rev, onProgress, out) {
     }
   }
   const canDelta = GD_DELTA_CONF.enabled && out && !out.enc && out.doc && isObj(out.doc)
+  let saveDoc = canDelta ? out.doc : null
+  let extChanged = false
+  if (canDelta && typeof gdExternalizeDocAssets === 'function') {
+    const ext = await gdExternalizeDocAssets(ref, st.baseRaw, out.doc, onProgress)
+    if (ext && ext.doc) {
+      saveDoc = ext.doc
+      extChanged = !!ext.changed
+    }
+  }
   const cache = GD_DELTA_CACHE.get(ref.id)
-  if (canDelta && cache && cache.baseRev === bm.rev && cache.baseDoc) {
+  if (canDelta && saveDoc && cache && cache.baseRev === bm.rev && cache.baseDoc) {
     const nextSeq = (cache.seq || 0) + 1
     const nextOps = (cache.ops || 0) + 1
-    const delta = gdComputeDelta(cache.baseDoc, out.doc, bm.rev, nextSeq, nextOps)
+    const delta = gdComputeDelta(cache.baseDoc, saveDoc, bm.rev, nextSeq, nextOps)
     const deltaJson = JSON.stringify(delta)
     if (gdShouldUseDelta(deltaJson, cache.baseSize || bm.size, nextOps)) {
       const savedDelta = curDeltaId
         ? await gdWriteDeltaContent(curDeltaId, deltaJson, onProgress)
-        : await gdCreateDeltaFile(ref, deltaJson, onProgress)
+        : await gdCreateDeltaFile(ref, deltaJson, onProgress, st.baseRaw)
       cache.deltaId = str(savedDelta.id)
       cache.deltaRev = gdMeta(savedDelta).rev
       cache.seq = nextSeq
@@ -327,20 +338,25 @@ async function gdDeltaWrite(ref, text, rev, onProgress, out) {
     }
   }
   // Full base upload (initial save without cache, encrypted doc, or compaction threshold reached)
-  const savedBase = await gdWriteBaseContent(ref, text, onProgress)
+  let saveText = text
+  if (extChanged && saveDoc && typeof docOut === 'function' && typeof docOutData === 'function') {
+    const rebuilt = docOut(out.shell, saveDoc, PLG.list ? [...PLG.list] : [], null)
+    saveText = await docOutData(rebuilt)
+  }
+  const savedBase = await gdWriteBaseContent(ref, saveText, onProgress)
   const newBaseMeta = gdMeta(savedBase)
   let resetDelta = null
   if (curDeltaId) {
     const emptyJson = JSON.stringify({ type: 'offidia-delta', v: 1, baseRev: newBaseMeta.rev, seq: 0, ops: 0, empty: true, updatedAt: Date.now() })
     try { resetDelta = await gdWriteDeltaContent(curDeltaId, emptyJson) } catch { resetDelta = null }
   }
-  if (out && !out.enc && out.doc && isObj(out.doc)) {
+  if (saveDoc) {
     GD_DELTA_CACHE.set(ref.id, {
       baseRev: newBaseMeta.rev,
       deltaId: resetDelta ? str(resetDelta.id) : curDeltaId,
       deltaRev: resetDelta ? gdMeta(resetDelta).rev : '',
       baseSize: newBaseMeta.size,
-      baseDoc: gdSnapshotDoc(out.doc),
+      baseDoc: gdSnapshotDoc(saveDoc),
       shell: out.shell,
       plugins: PLG.list ? [...PLG.list] : [],
       seq: 0,

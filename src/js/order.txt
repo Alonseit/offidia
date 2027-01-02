@@ -163,6 +163,7 @@ cloud-core.js
 cloud-dropbox.js
 cloud-gdrive.js
 cloud-gdrive-delta.js
+cloud-gdrive-assets.js
 cloud-ui.js
 cloud-mirror.js
 qr-code.js

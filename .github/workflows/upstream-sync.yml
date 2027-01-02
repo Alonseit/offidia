@@ -48,8 +48,10 @@ jobs:
         run: |
           grep -q "const UPDATE_REPO = 'Alonseit/offidia'" src/js/app-update.js
           grep -q "cloud-gdrive-delta.js" src/js/order.txt
+          grep -q "cloud-gdrive-assets.js" src/js/order.txt
           grep -q "gdDeltaWrite" src/js/cloud-gdrive.js
           node tests/gdrive-delta.test.js
+          node tests/gdrive-assets.test.js
 
       - name: Push merged main and publish release
         if: steps.merge.outputs.updated == 'true'
